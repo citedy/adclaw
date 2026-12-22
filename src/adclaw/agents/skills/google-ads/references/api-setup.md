@@ -163,7 +163,7 @@ query = """
     FROM keyword_view
     WHERE metrics.conversions = 0
       AND metrics.cost_micros > 500000000
-      AND segments.date DURING LAST_90_DAYS
+      AND segments.date BETWEEN 'YYYY-MM-DD' AND 'YYYY-MM-DD'
       AND ad_group_criterion.status = 'ENABLED'
     ORDER BY metrics.cost_micros DESC
     LIMIT 100
