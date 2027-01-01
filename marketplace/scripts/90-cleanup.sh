@@ -12,7 +12,7 @@ chmod 1777 /tmp
 
 export DEBIAN_FRONTEND=noninteractive
 apt-get -y update
-apt-get -o Dpkg::Options::="--force-confold" upgrade -q -y --force-yes
+apt-get -o Dpkg::Options::="--force-confold" upgrade -q -y --with-new-pkgs --force-yes
 apt-get -y autoremove
 apt-get -y autoclean
 
