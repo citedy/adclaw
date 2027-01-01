@@ -14,13 +14,19 @@ This guide covers the user-facing DigitalOcean path for AdClaw.
 
 ## First login
 
-After the Droplet is ready, open:
+The console opens only from the Droplet itself. Run this on your own computer and keep it running:
 
-```text
-http://<your-droplet-ip>:8088
+```bash
+ssh -L 8088:127.0.0.1:8088 root@<your-droplet-ip>
 ```
 
-The AdClaw welcome wizard will appear.
+Then open http://localhost:8088 and enter the password. To see the password, run on the Droplet:
+
+```bash
+docker exec adclaw adclaw password
+```
+
+If `adclaw` has no `password` command, the Droplet runs a version before 1.0.34, which anyone can open without a password. Update it now, see [Updates](#updates).
 
 ## First-run setup
 
@@ -52,12 +58,13 @@ adclaw-ctl restart
 ## Configuration
 
 - Main environment file: `/etc/adclaw/env`
-- AdClaw web UI: `http://<your-droplet-ip>:8088`
+- AdClaw web UI: http://localhost:8088 through the SSH command above
 
 To connect Telegram later:
 
 1. add `TELEGRAM_BOT_TOKEN` to `/etc/adclaw/env`
 2. run `adclaw-ctl restart`
+3. write to your bot and add the chat ID it shows in **Channels > Telegram > Allowed chats**
 
 ## Updates
 
@@ -67,12 +74,18 @@ To pull the latest shipped image and restart AdClaw:
 adclaw-ctl update
 ```
 
+On a Droplet created before version 1.0.34, run this once as root instead. It keeps your settings and chats, closes port `8088` to the internet and repairs `adclaw-ctl update`:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Citedy/adclaw/main/marketplace/scripts/update.sh | bash
+```
+
 ## What this deploy includes
 
 - Ubuntu 24.04 LTS
 - Docker-based AdClaw runtime
 - `adclaw-ctl` helper
-- firewall defaults for SSH, HTTP, HTTPS, and port `8088`
+- firewall defaults for SSH, HTTP and HTTPS
 
 ## Related docs
 

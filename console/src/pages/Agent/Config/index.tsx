@@ -7,6 +7,7 @@ import {
   message,
 } from "@agentscope-ai/design";
 import { useTranslation } from "react-i18next";
+import { Skeleton } from "antd";
 import api from "../../../api";
 import styles from "./index.module.less";
 import type { AgentsRunningConfig } from "../../../api/types";
@@ -63,9 +64,19 @@ function AgentConfigPage() {
   return (
     <div className={styles.page}>
       {loading && (
-        <div className={styles.centerState}>
-          <span className={styles.stateText}>{t("common.loading")}</span>
-        </div>
+        <>
+          <div className={styles.header}>
+            <div>
+              <h1 className={styles.title}>{t("agentConfig.title")}</h1>
+              <p className={styles.description}>
+                {t("agentConfig.description")}
+              </p>
+            </div>
+          </div>
+          <Card className={styles.formCard}>
+            <Skeleton active paragraph={{ rows: 6 }} />
+          </Card>
+        </>
       )}
 
       {error && !loading && (

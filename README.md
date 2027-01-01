@@ -26,11 +26,11 @@
 - **@tag routing** in Telegram — `@researcher find AI trends` sends the message to the right agent
 - **Coordinator delegation** — one agent orchestrates the rest, delegating tasks automatically
 - **Shared memory** — agents read each other's output files for seamless collaboration
-- **122 built-in skills** — SEO (19 skills + 30 reference files), ads (18 skills + 23 reference files), content, social media, analytics, growth hacking
+- **120+ built-in skills** — SEO (19 skills + 30 reference files), ads (18 skills + 23 reference files), content, social media, analytics, growth hacking
 - **25 built-in MCP servers** — browser automation, AI search, SEO, ads, social media, email marketing, CRM, disposable email inboxes, multimodal generation (image/video/speech/music), and more. Enable what you need from the Web UI
 - **52 marketing tools** via Citedy MCP server
 - **Instant file publishing** — upload any file to [here.now](https://here.now), get a shareable link, host static sites, use your own domain
-- **24 LLM providers, 150+ models** — OpenAI, Anthropic, Gemini, DashScope, Alibaba, Xiaomi, Z.AI, xAI, Mistral, DeepSeek, Groq, Together, OpenRouter, Cerebras, MiniMax, Baseten, Moonshot, Inception, ModelScope, Ollama, llama.cpp, MLX, Azure OpenAI. Add custom providers via API
+- **23 LLM providers, 150+ models** — OpenAI, Anthropic, Gemini, DashScope, Alibaba, Xiaomi, Z.AI, xAI, Mistral, DeepSeek, Groq, Together, OpenRouter, Cerebras, MiniMax, Baseten, Moonshot, ModelScope, Ollama, llama.cpp, MLX, Azure OpenAI. Add custom providers via API
 - **LLM auto-fallback** — if the primary model fails (timeout, rate limit, auth error), automatically switches to the next model in a configurable fallback chain
 - **Multi-channel** — Telegram, Discord, DingTalk, Feishu, QQ, Console
 - **Web UI** — dashboard, per-persona chat tabs, skills, models, and channels from the browser
@@ -117,7 +117,7 @@ AdClaw ships with a built-in **[Clawsy](https://www.clawsy.app)** skill that tur
 curl -fsSL https://get.adclaw.app | bash
 ```
 
-Installs Docker if needed, pulls the image, creates persistent volumes, and starts AdClaw. Open http://localhost:8088 when done.
+Installs Docker if needed, pulls the image, creates persistent volumes, and starts AdClaw. Open http://localhost:8088 when done and sign in with the password shown by `docker exec adclaw adclaw password`.
 
 With options:
 
@@ -140,7 +140,7 @@ adclaw init
 adclaw app
 ```
 
-Open http://localhost:8088 — the welcome wizard will guide you.
+Open http://localhost:8088 and sign in with the password shown by `adclaw password`. The welcome wizard will guide you.
 
 **Want browser automation skills?** (web scraping, screenshots, form filling)
 
@@ -153,10 +153,10 @@ playwright install chromium
 
 ```bash
 docker run -d --name adclaw --restart unless-stopped \
-  -p 8088:8088 \
+  -p 127.0.0.1:8088:8088 \
   -v adclaw-data:/app/working \
   -v adclaw-secret:/app/working.secret \
-  nttylock/adclaw:1.0.7
+  nttylock/adclaw:1.0.34
 ```
 
 AdClaw's release workflow publishes images for both `linux/amd64` and
@@ -165,6 +165,10 @@ stale local tag on Apple Silicon, prefer Docker Compose so Docker can build
 the image locally. If you prefer the rolling full-variant alias instead of a
 release pin, `nttylock/adclaw:latest` continues to track the current full
 release line.
+
+The console and the API need a password. AdClaw creates it at the first start; to see it, run `docker exec adclaw adclaw password`.
+
+With `127.0.0.1` only the same computer can open AdClaw. To use it on a server, run `ssh -L 8088:127.0.0.1:8088 user@server` on your computer and open http://localhost:8088, or put an HTTPS reverse proxy in front.
 
 ### Docker Compose
 
@@ -216,6 +220,8 @@ Create a team of specialized AI agents, each with its own personality, LLM, skil
 1. Create a bot via [@BotFather](https://t.me/BotFather)
 2. Copy the bot token
 3. Go to AdClaw -> Channels -> Telegram -> paste token -> enable
+4. Write to your bot. It answers with your chat ID
+5. Add that ID to **Allowed chats** in the same place. The bot answers only the chats in this list
 
 ### Environment Variables
 
@@ -223,7 +229,10 @@ Create a team of specialized AI agents, each with its own personality, LLM, skil
 |----------|-------------|---------|
 | `ADCLAW_ENABLED_CHANNELS` | Enabled messaging channels | `discord,dingtalk,feishu,qq,console,telegram` |
 | `ADCLAW_PORT` | Web UI port | `8088` |
+| `ADCLAW_BIND` | Address the port opens on (`install.sh`, Docker Compose) | `127.0.0.1` |
+| `ADCLAW_PASSWORD` | Your own password for the console and the API, 12 characters or more | created at the first start |
 | `TELEGRAM_BOT_TOKEN` | Telegram bot token | - |
+| `TELEGRAM_ALLOWED_CHATS` | Chat IDs the bot answers, separated by commas. The same for `DISCORD_`, `DINGTALK_`, `FEISHU_` and `QQ_` | nobody |
 | `CITEDY_API_KEY` | Citedy API key for MCP tools and skills | - |
 | `AGENTHUB_API_KEY` | Clawsy API key for distributed tasks | - |
 | `GITHUB_TOKEN` | GitHub token — raises API rate limit when installing skills from GitHub (60 → 5000 req/hr) | - |

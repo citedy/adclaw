@@ -20,9 +20,13 @@ rm -rf /tmp/* /var/tmp/*
 history -c
 cat /dev/null > /root/.bash_history
 unset HISTFILE
+systemctl stop fail2ban 2>/dev/null || true
+rm -f /var/lib/fail2ban/fail2ban.sqlite3*
 find /var/log -mtime -1 -type f -exec truncate -s 0 {} \;
 rm -rf /var/log/*.gz /var/log/*.[0-9] /var/log/*-????????
 rm -rf /var/lib/cloud/instances/*
+rm -f /var/lib/cloud/instance
+rm -f /var/lib/cloud/data/instance-id /var/lib/cloud/data/previous-instance-id /var/lib/cloud/data/previous-datasource
 rm -f /root/.ssh/authorized_keys /etc/ssh/*key*
 touch /etc/ssh/revoked_keys
 chmod 600 /etc/ssh/revoked_keys

@@ -47,7 +47,7 @@ You do **not** need a Citedy account to use AdClaw — Citedy MCP is opt-in.
 
 If you prefer to wire it up yourself:
 
-1. **New Project → Deploy from GitHub repo** → `Citedy/adclaw`. Or **Deploy from Docker Image** → `nttylock/adclaw:1.0.26`.
+1. **New Project → Deploy from GitHub repo** → `Citedy/adclaw`. Or **Deploy from Docker Image** → `nttylock/adclaw:1.0.34`.
 2. **Settings → Networking** → expose port `8088`, generate the public domain.
 3. **Settings → Build** → confirm builder is **Dockerfile** with path `deploy/Dockerfile` (read from `railway.json` automatically).
 4. **Settings → Deploy**:
@@ -55,7 +55,7 @@ If you prefer to wire it up yourself:
    - Health check timeout: `60`
    - Restart policy: ON_FAILURE, max retries 10
 5. **Settings → Volumes** — attach two volumes (see "Persistent volumes" below).
-6. **Variables** — add the env vars from "Configuration" below.
+6. **Variables** — add `ADCLAW_PASSWORD` (your own, 12 characters or more) and the env vars from "Configuration" below. Without it, look for “AdClaw password” in the deploy log.
 7. **Settings → Resources** — bump RAM to **at least 2 GB**, vCPU 1, disk 25 GB.
 
 ## Configuration
@@ -86,11 +86,11 @@ If you only attach one, pick `/app/working` and accept that LLM keys live inside
 
 | Tag | Image size | Idle RAM | Best for |
 |---|---|---|---|
-| `nttylock/adclaw:1.0.26` (default pin) | ~4.2 GB | 600–800 MB | Full feature set — Chromium for browser/scraping/social skills |
-| `nttylock/adclaw:1.0.26-browser` | ~4.1 GB | similar | Browser-only, no Feishu/DingTalk channels |
-| `nttylock/adclaw:1.0.26-core` | ~2.7 GB | 250–400 MB | Lightweight — no Chromium, no desktop tools |
+| `nttylock/adclaw:1.0.34` (default pin) | ~4.2 GB | 600–800 MB | Full feature set — Chromium for browser/scraping/social skills |
+| `nttylock/adclaw:1.0.34-browser` | ~4.1 GB | similar | Browser-only, no Feishu/DingTalk channels |
+| `nttylock/adclaw:1.0.34-core` | ~2.7 GB | 250–400 MB | Lightweight — no Chromium, no desktop tools |
 
-Switch by editing **Settings → Source** to use a Docker Image source instead of GitHub repo, then set the image to `nttylock/adclaw:1.0.26-core`. Build is skipped — deploy is ~30 s.
+Switch by editing **Settings → Source** to use a Docker Image source instead of GitHub repo, then set the image to `nttylock/adclaw:1.0.34-core`. Build is skipped — deploy is ~30 s.
 
 ## Post-deploy workflow
 

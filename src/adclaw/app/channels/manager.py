@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 
 from typing import (
     Callable,
@@ -154,11 +155,13 @@ class ChannelManager:
         """
         available = get_available_channels()
         registry = get_channel_registry()
-        channels: list[BaseChannel] = [
-            ch_cls.from_env(process, on_reply_sent=on_last_dispatch)
-            for key, ch_cls in registry.items()
-            if key in available
-        ]
+        channels: list[BaseChannel] = []
+        for key, ch_cls in registry.items():
+            if key in available:
+                channel = ch_cls.from_env(process, on_reply_sent=on_last_dispatch)
+                allowed = os.getenv(f"{key.upper()}_ALLOWED_CHATS", "")
+                channel.allow_chats(allowed.split(","))
+                channels.append(channel)
         return cls(channels)
 
     @classmethod
@@ -226,6 +229,7 @@ class ChannelManager:
                         filter_tool_messages=filter_tool_messages,
                     ),
                 )
+                channels[-1].allow_chats(getattr(ch_cfg, "allowed_chats", ()))
         return cls(channels)
 
     def _make_enqueue_cb(self, channel_id: str) -> Callable[[Any], None]:

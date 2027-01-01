@@ -320,3 +320,32 @@ def test_file_block_fallback_tool_result_is_truncated(monkeypatch):
     assert len(text) <= 220
     assert "tool result truncated" in text
     assert "/tmp/deck.pptx" in text
+
+
+def test_managed_host_ai_model_does_not_stream():
+    """Host AI answers with one JSON completion; a streaming client reads nothing."""
+    from types import SimpleNamespace
+
+    from adclaw.agents import model_factory
+    from agentscope.model import OpenAIChatModel
+
+    host = model_factory._create_remote_model_instance(
+        SimpleNamespace(
+            provider_id="adclaw-host-ai",
+            model="@cf/google/gemma-4-26b-a4b-it",
+            api_key="ach_test",
+            base_url="https://real.adclaw.app/api/host-ai/v1",
+        ),
+        OpenAIChatModel,
+    )
+    own = model_factory._create_remote_model_instance(
+        SimpleNamespace(
+            provider_id="openai",
+            model="gpt-6.2-sol",
+            api_key="sk-test",
+            base_url="https://api.openai.com/v1",
+        ),
+        OpenAIChatModel,
+    )
+    assert host.stream is False
+    assert own.stream is True

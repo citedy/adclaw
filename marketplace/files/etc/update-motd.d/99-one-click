@@ -12,20 +12,21 @@ cat <<EOF
   multi-agent personas, and multi-channel support.
 
   To keep this Droplet secure, the UFW firewall is enabled.
-  All ports are BLOCKED except 22 (SSH), 80 (HTTP), 443 (HTTPS),
-  and 8088 (AdClaw Web UI).
+  All ports are BLOCKED except 22 (SSH), 80 (HTTP) and 443 (HTTPS).
 
-  In a web browser, open:
-    http://$myip:8088
+  To open AdClaw, run this on your own computer and keep it running:
+    ssh -L 8088:127.0.0.1:8088 root@$myip
+  Then open http://localhost:8088 in a web browser.
+  The password is in /root/.digitalocean_password
 
   On the server:
     * Config:    /etc/adclaw/env
     * Data:      docker volume 'adclaw-data'
     * Secrets:   docker volume 'adclaw-secret'
-    * Commands:  adclaw-ctl {status|logs|restart|config|update}
+    * Commands:  adclaw-ctl {status|logs|restart|password|config|update}
 
   Quick start:
-    1. Open http://$myip:8088 in your browser
+    1. Open http://localhost:8088 and enter the password
     2. Follow the wizard to set your LLM provider and API key
     3. Start chatting with your AI marketing team
 

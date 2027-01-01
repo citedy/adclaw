@@ -452,6 +452,22 @@ class QQChannel(BaseChannel):
         except Exception:
             logger.exception("send failed")
 
+    def _admit(self, sender: str, meta: Dict[str, Any]) -> bool:
+        """Runs in the WebSocket thread."""
+        refused = self.refusal(
+            sender,
+            meta.get("group_openid"),
+            meta.get("channel_id"),
+            meta.get("guild_id"),
+            private=meta.get("message_type") in ("c2c", "dm"),
+        )
+        if refused and self._loop is not None:
+            asyncio.run_coroutine_threadsafe(
+                self.send(sender, refused, meta),
+                self._loop,
+            )
+        return refused is None
+
     def build_agent_request_from_native(self, native_payload: Any) -> Any:
         """Build AgentRequest from QQ native dict (runtime content_parts)."""
         payload = native_payload if isinstance(native_payload, dict) else {}
@@ -756,6 +772,8 @@ class QQChannel(BaseChannel):
                                 "incoming_raw": d,
                                 "attachments": att,
                             }
+                            if not self._admit(sender, meta):
+                                continue
                             native = {
                                 "channel_id": "qq",
                                 "sender_id": sender,
@@ -808,6 +826,8 @@ class QQChannel(BaseChannel):
                                 "incoming_raw": d,
                                 "attachments": att,
                             }
+                            if not self._admit(sender, meta):
+                                continue
                             native = {
                                 "channel_id": "qq",
                                 "sender_id": sender,
@@ -860,6 +880,8 @@ class QQChannel(BaseChannel):
                                 "incoming_raw": d,
                                 "attachments": att,
                             }
+                            if not self._admit(sender, meta):
+                                continue
                             native = {
                                 "channel_id": "qq",
                                 "sender_id": sender,
@@ -909,6 +931,8 @@ class QQChannel(BaseChannel):
                                 "incoming_raw": d,
                                 "attachments": att,
                             }
+                            if not self._admit(sender, meta):
+                                continue
                             native = {
                                 "channel_id": "qq",
                                 "sender_id": sender,

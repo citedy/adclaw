@@ -109,6 +109,27 @@ print('entrypoint: Telegram channel enabled')
   fi
 fi
 
+# Chats each bot answers, e.g. TELEGRAM_ALLOWED_CHATS=123,456
+python3 -c "
+import json, os
+cfg_path = os.environ.get('ADCLAW_WORKING_DIR', '/app/working') + '/config.json'
+with open(cfg_path) as f:
+    cfg = json.load(f)
+changed = False
+for name in ('telegram', 'discord', 'dingtalk', 'feishu', 'qq'):
+    chats = [c.strip() for c in os.environ.get(name.upper() + '_ALLOWED_CHATS', '').split(',') if c.strip()]
+    if chats:
+        # Added to the chats allowed in the console, which stay.
+        channel = cfg.setdefault('channels', {}).setdefault(name, {})
+        known = [str(c) for c in channel.get('allowed_chats') or []]
+        new = [c for c in dict.fromkeys(chats) if c not in known]
+        channel['allowed_chats'] = known + new
+        changed = changed or bool(new)
+if changed:
+    with open(cfg_path, 'w') as f:
+        json.dump(cfg, f, indent=2, ensure_ascii=False)
+" || true
+
 # Sync new built-in skills to active_skills (non-destructive: skip existing)
 python3 -c "
 from adclaw.agents.skills_manager import sync_skills_to_working_dir
@@ -118,6 +139,12 @@ if synced:
 else:
     print(f'entrypoint: all skills up to date ({skipped} existing)')
 " 2>/dev/null || true
+
+# The web console and the API need a password. Show a generated one in the log.
+if PASSWORD="$(adclaw password 2>/dev/null)" && [ "$PASSWORD" != "${ADCLAW_PASSWORD:-}" ]; then
+  echo "AdClaw password: $PASSWORD"
+fi
+unset PASSWORD
 
 # Ensure working dirs are owned by adclaw user (entrypoint runs as root)
 mkdir -p /app/logs 2>/dev/null || true

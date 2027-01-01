@@ -16,6 +16,7 @@ import api from "../../../api";
 import type { HeartbeatConfig } from "../../../api/types/heartbeat";
 import { parseEvery, serializeEvery, type EveryUnit } from "./parseEvery";
 import styles from "./index.module.less";
+import { SkeletonRows } from "../../../components/SkeletonPlaceholders";
 
 dayjs.extend(customParseFormat);
 
@@ -137,7 +138,7 @@ function HeartbeatPage() {
       <div className={styles.heartbeatPage}>
         <h1 className={styles.title}>{t("heartbeat.title")}</h1>
         <p className={styles.description}>{t("heartbeat.description")}</p>
-        <span className={styles.description}>{t("common.loading")}</span>
+        <SkeletonRows count={4} />
       </div>
     );
   }

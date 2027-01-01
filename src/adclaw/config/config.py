@@ -2,7 +2,14 @@
 import os
 import re
 from typing import Optional, Union, Dict, List, Literal
-from pydantic import BaseModel, Field, ConfigDict, model_validator, field_validator
+from pydantic import (
+    BaseModel,
+    Field,
+    ConfigDict,
+    PrivateAttr,
+    model_validator,
+    field_validator,
+)
 
 from ..constant import (
     CITEDY_MCP_DESCRIPTION,
@@ -17,6 +24,8 @@ class BaseChannelConfig(BaseModel):
     enabled: bool = False
     bot_prefix: str = ""
     filter_tool_messages: bool = True
+    # Ids of the people and groups the bot answers. Empty: nobody.
+    allowed_chats: List[Union[str, int]] = Field(default_factory=list)
 
 
 class IMessageChannelConfig(BaseChannelConfig):
@@ -581,6 +590,7 @@ class MCPConfig(BaseModel):
 class Config(BaseModel):
     """Root config (config.json)."""
 
+    _storage_revision: str | None = PrivateAttr(default=None)
     channels: ChannelConfig = ChannelConfig()
     mcp: MCPConfig = MCPConfig()
     last_api: LastApiConfig = LastApiConfig()

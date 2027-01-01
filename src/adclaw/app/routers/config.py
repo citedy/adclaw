@@ -3,6 +3,7 @@
 from typing import Any, List
 
 from fastapi import APIRouter, Body, HTTPException, Path, Request
+from starlette.concurrency import run_in_threadpool
 
 from ...config import (
     load_config,
@@ -24,7 +25,7 @@ router = APIRouter(prefix="/config", tags=["config"])
     summary="List all channels",
     description="Retrieve configuration for all available channels",
 )
-async def list_channels() -> dict:
+def list_channels() -> dict:
     """List all channel configs (filtered by available channels)."""
     config = load_config()
     available = get_available_channels()
@@ -49,7 +50,7 @@ async def list_channel_types() -> List[str]:
     summary="Update all channels",
     description="Update configuration for all channels at once",
 )
-async def put_channels(
+def put_channels(
     channels_config: ChannelConfig = Body(
         ...,
         description="Complete channel configuration",
@@ -68,7 +69,7 @@ async def put_channels(
     summary="Get channel config",
     description="Retrieve configuration for a specific channel by name",
 )
-async def get_channel(
+def get_channel(
     channel_name: str = Path(
         ...,
         description="Name of the channel to retrieve",
@@ -101,7 +102,7 @@ async def get_channel(
     summary="Update channel config",
     description="Update configuration for a specific channel by name",
 )
-async def put_channel(
+def put_channel(
     channel_name: str = Path(
         ...,
         description="Name of the channel to update",
@@ -132,7 +133,7 @@ async def put_channel(
     summary="Get heartbeat config",
     description="Return current heartbeat config (interval, target, etc.)",
 )
-async def get_heartbeat() -> Any:
+def get_heartbeat() -> Any:
     """Return effective heartbeat config (from file or default)."""
     hb = get_heartbeat_config()
     return hb.model_dump(mode="json", by_alias=True)
@@ -148,7 +149,7 @@ async def put_heartbeat(
     body: HeartbeatBody = Body(..., description="Heartbeat configuration"),
 ) -> Any:
     """Update heartbeat config and reschedule the heartbeat job."""
-    config = load_config()
+    config = await run_in_threadpool(load_config)
     hb = HeartbeatConfig(
         enabled=body.enabled,
         every=body.every,
@@ -156,7 +157,7 @@ async def put_heartbeat(
         active_hours=body.active_hours,
     )
     config.agents.defaults.heartbeat = hb
-    save_config(config)
+    await run_in_threadpool(save_config, config)
 
     cron_manager = getattr(request.app.state, "cron_manager", None)
     if cron_manager is not None:

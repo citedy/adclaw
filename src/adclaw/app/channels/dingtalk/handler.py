@@ -45,6 +45,7 @@ class DingTalkChannelHandler(dingtalk_stream.ChatbotHandler):
         enqueue_callback: Optional[Callable[[Any], None]],
         bot_prefix: str,
         download_url_fetcher,
+        refusal: Callable[..., Optional[str]],
         try_accept_message: Optional[Callable[[str], bool]] = None,
     ):
         super().__init__()
@@ -52,6 +53,7 @@ class DingTalkChannelHandler(dingtalk_stream.ChatbotHandler):
         self._enqueue_callback = enqueue_callback
         self._bot_prefix = bot_prefix
         self._download_url_fetcher = download_url_fetcher
+        self._refusal = refusal
         self._try_accept_message = try_accept_message
 
     def _emit_native_threadsafe(self, native: dict) -> None:
@@ -185,6 +187,18 @@ class DingTalkChannelHandler(dingtalk_stream.ChatbotHandler):
                 "Dingtalk message received: %s",
                 incoming_message.to_dict(),
             )
+            refused = self._refusal(
+                getattr(incoming_message, "sender_staff_id", None)
+                or getattr(incoming_message, "sender_id", None),
+                getattr(incoming_message, "sender_id", None),
+                conversation_id_from_chatbot_message(incoming_message),
+                private=getattr(incoming_message, "conversation_type", "") == "1",
+            )
+            if refused is not None:
+                if refused:
+                    self.reply_text(refused, incoming_message)
+                return dingtalk_stream.AckMessage.STATUS_OK, "ok"
+
             content_parts: List[Any] = []
             text = ""
             if incoming_message.text:

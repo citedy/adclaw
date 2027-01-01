@@ -34,6 +34,11 @@ export async function request<T = unknown>(
     headers,
   });
 
+  // The sign-in expired or the password changed: reloading shows the sign-in page.
+  if (response.status === 401 && !getApiToken()) {
+    window.location.reload();
+  }
+
   if (!response.ok) {
     const text = await response.text().catch(() => "");
     throw new Error(

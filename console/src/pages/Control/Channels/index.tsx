@@ -12,6 +12,7 @@ import {
   type ChannelKey,
 } from "./components";
 import styles from "./index.module.less";
+import { SkeletonCardGrid } from "../../../components/SkeletonPlaceholders";
 
 function ChannelsPage() {
   const { t } = useTranslation();
@@ -97,9 +98,7 @@ function ChannelsPage() {
       <p className={styles.description}>{t("channels.description")}</p>
 
       {loading ? (
-        <div className={styles.loading}>
-          <span className={styles.loadingText}>{t("channels.loading")}</span>
-        </div>
+        <SkeletonCardGrid className={styles.channelsGrid} />
       ) : (
         <div className={styles.channelsGrid}>
           {cards.map(({ key, config }) => (

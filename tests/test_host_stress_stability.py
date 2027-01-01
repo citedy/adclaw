@@ -234,7 +234,12 @@ async def test_host_ai_direct_chat_bypasses_runner_and_streams_text(monkeypatch)
     async def fake_completion(cfg, messages, timeout_seconds):  # noqa: ARG001
         assert messages[0]["role"] == "system"
         assert "Selected persona: SEO Specialist" in messages[0]["content"]
-        assert "Citedy workspace connected" in messages[0]["content"]
+        system = messages[0]["content"]
+        assert "Citedy account is connected" in system
+        assert "cannot be called in this chat mode" in system
+        assert "tooling available" not in system
+        assert "cannot run work in the background" in system
+        assert "Never promise to report back" in system
         assert messages[-1]["content"] == "Recommend one SEO move."
         yield "SEO move: "
         yield "publish a comparison page."
@@ -817,3 +822,70 @@ async def test_stream_agent_messages_preserves_inner_timeout(monkeypatch):
             pass
 
     assert agent.interrupted is False
+
+
+@pytest.mark.asyncio
+async def test_direct_chat_falls_back_to_agent_loop_for_customer_provider(
+    monkeypatch,
+):
+    """A customer who switched Models to their own key must get tools/MCP."""
+    from adclaw.app import _app as app_module
+    import adclaw.providers.store as provider_store
+
+    calls = []
+
+    class LoopRunner:
+        async def stream_query(self, request):
+            calls.append(request)
+            if False:
+                yield None
+
+    monkeypatch.setenv("ADCLAW_HOST_AI_DIRECT_CHAT", "true")
+    monkeypatch.setenv("ADCLAW_AGENT_QUERY_TIMEOUT_SECONDS", "5")
+    monkeypatch.setattr(app_module, "runner", LoopRunner())
+    monkeypatch.setattr(
+        provider_store,
+        "get_active_llm_config",
+        lambda: SimpleNamespace(
+            provider_id="openai",
+            base_url="https://api.openai.com/v1",
+            api_key="sk-customer",
+            model="gpt-4o",
+        ),
+    )
+
+    assert app_module._active_llm_is_customer_provider() is True
+    assert app_module._host_ai_direct_chat_active() is False
+
+    async for _ in app_module._agent_process_sse_generator(
+        _agent_scope_request(),
+    ):
+        pass
+    assert len(calls) == 1
+
+
+def test_direct_chat_stays_active_for_managed_or_missing_provider(monkeypatch):
+    from adclaw.app import _app as app_module
+    import adclaw.providers.store as provider_store
+
+    monkeypatch.setenv("ADCLAW_HOST_AI_DIRECT_CHAT", "true")
+    monkeypatch.setattr(
+        provider_store,
+        "get_active_llm_config",
+        lambda: SimpleNamespace(provider_id="adclaw-host-ai"),
+    )
+    assert app_module._host_ai_direct_chat_active() is True
+
+    # Provider removed or nothing selected: keep failing closed with the
+    # "Host AI is not ready" message instead of starting an unconfigured loop.
+    monkeypatch.setattr(provider_store, "get_active_llm_config", lambda: None)
+    assert app_module._host_ai_direct_chat_active() is True
+
+    def broken():
+        raise ValueError("no active model")
+
+    monkeypatch.setattr(provider_store, "get_active_llm_config", broken)
+    assert app_module._host_ai_direct_chat_active() is True
+
+    monkeypatch.setenv("ADCLAW_HOST_AI_DIRECT_CHAT", "false")
+    assert app_module._host_ai_direct_chat_active() is False

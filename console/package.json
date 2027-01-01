@@ -15,6 +15,9 @@
     "format:check": "prettier --check .",
     "lint": "eslint .",
     "verify:adclaw-ai-models-ui": "node scripts/verify-adclaw-ai-models-ui.mjs",
+    "verify:tool-labels": "node scripts/verify-tool-labels.mjs",
+    "verify:session-id": "node scripts/verify-session-id.mjs",
+    "verify:bootstrap-prompt": "node scripts/verify-bootstrap-prompt.mjs",
     "preview": "vite preview",
     "preview:prod": "vite preview --mode production",
     "preview:test": "vite preview --mode test"

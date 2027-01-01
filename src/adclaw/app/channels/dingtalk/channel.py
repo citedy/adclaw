@@ -1499,6 +1499,7 @@ class DingTalkChannel(BaseChannel):
             enqueue_callback=enqueue_cb,
             bot_prefix=self.bot_prefix,
             download_url_fetcher=self._fetch_and_download_media,
+            refusal=self.refusal,
             try_accept_message=self._try_accept_message,
         )
         self._client.register_callback_handler(

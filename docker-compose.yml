@@ -7,7 +7,8 @@ services:
     container_name: adclaw
     restart: unless-stopped
     ports:
-      - "${ADCLAW_PORT:-8088}:8088"
+      # Only this computer can open it. To change that, set ADCLAW_BIND=0.0.0.0
+      - "${ADCLAW_BIND:-127.0.0.1}:${ADCLAW_PORT:-8088}:8088"
     volumes:
       - adclaw-data:/app/working
       - adclaw-secret:/app/working.secret
@@ -16,8 +17,19 @@ services:
       - ADCLAW_ENABLED_CHANNELS=discord,dingtalk,feishu,qq,console,telegram
       # Citedy API key for MCP tools and skills
       - CITEDY_API_KEY=${CITEDY_API_KEY:-}
+      # Your own password, 12 characters or more. Empty: AdClaw creates one,
+      # see it with: docker exec adclaw adclaw password
+      - ADCLAW_PASSWORD=${ADCLAW_PASSWORD:-}
+      # "off" only behind your own sign-in.
+      - ADCLAW_AUTH=${ADCLAW_AUTH:-}
       # Telegram bot token (get from @BotFather)
       - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}
+      # Chat IDs the bot answers, separated by commas
+      - TELEGRAM_ALLOWED_CHATS=${TELEGRAM_ALLOWED_CHATS:-}
+      - DISCORD_ALLOWED_CHATS=${DISCORD_ALLOWED_CHATS:-}
+      - DINGTALK_ALLOWED_CHATS=${DINGTALK_ALLOWED_CHATS:-}
+      - FEISHU_ALLOWED_CHATS=${FEISHU_ALLOWED_CHATS:-}
+      - QQ_ALLOWED_CHATS=${QQ_ALLOWED_CHATS:-}
       # Optional: GitHub token for skill hub (avoids rate limits)
       - GITHUB_TOKEN=${GITHUB_TOKEN:-}
       # Optional: Tavily search API key

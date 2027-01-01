@@ -270,7 +270,8 @@ async def delete_custom_provider_endpoint(
         data = delete_custom_provider(provider_id)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    return [_build_provider_info(p, data) for p in list_providers()]
+    providers = [_build_provider_info(p, data) for p in list_providers()]
+    return sorted(providers, key=_provider_info_sort_key)
 
 
 @router.post(

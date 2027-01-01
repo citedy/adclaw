@@ -137,6 +137,12 @@ _PROTECTED_BOOTSTRAP_KEYS = frozenset(
     {
         "ADCLAW_WORKING_DIR",
         "ADCLAW_SECRET_DIR",
+        "ADCLAW_AUTH",
+        "ADCLAW_PASSWORD",
+        "ADCLAW_CONFIG_STORAGE_URL",
+        "ADCLAW_CONFIG_STORAGE_TOKEN",
+        "ADCLAW_WORKSPACE_STORAGE_URL",
+        "ADCLAW_WORKSPACE_STORAGE_TOKEN",
     },
 )
 
@@ -179,9 +185,16 @@ def _sync_environ(
 ) -> None:
     """Synchronise ``os.environ``: set *new*, remove stale *old*."""
     for key, old_value in old.items():
-        if key not in new and os.environ.get(key) == old_value:
+        if (
+            key not in _PROTECTED_BOOTSTRAP_KEYS
+            and key not in new
+            and os.environ.get(key) == old_value
+        ):
             _remove_from_environ(key)
-    _apply_to_environ(new, overwrite=True)
+    _apply_to_environ(
+        {k: v for k, v in new.items() if k not in _PROTECTED_BOOTSTRAP_KEYS},
+        overwrite=True,
+    )
 
 
 # ------------------------------------------------------------------

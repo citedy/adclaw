@@ -167,6 +167,9 @@ ORDER BY m.ROWID ASC
                         sender = (r["sender"] or "").strip()
                         if not sender:
                             continue
+                        # Silent: an answer would reach everyone who texts the owner.
+                        if self.refusal(sender, private=False) is not None:
+                            continue
 
                         content_parts = [
                             TextContent(

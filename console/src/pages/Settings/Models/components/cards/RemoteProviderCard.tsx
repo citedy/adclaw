@@ -187,7 +187,7 @@ export function RemoteProviderCard({
         >
           {t("models.settings")}
         </Button>
-        {provider.is_custom && (
+        {provider.is_custom && provider.id !== "adclaw-host-ai" && (
           <Button
             type="link"
             size="small"

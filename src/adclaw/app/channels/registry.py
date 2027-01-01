@@ -48,7 +48,7 @@ for _key, (_module, _cls) in _OPTIONAL_CHANNELS.items():
         _BUILTIN[_key] = getattr(_mod, _cls)
     except ImportError as exc:
         _MISSING_OPTIONAL_CHANNELS.add(_key)
-        logger.info(
+        logger.debug(
             "Optional channel %s not available (install with: pip install adclaw[%s]): %s",
             _key, _key, exc,
         )
@@ -103,5 +103,10 @@ BUILTIN_CHANNEL_KEYS: frozenset[str] = frozenset(
 def get_channel_registry() -> dict[str, type[BaseChannel]]:
     """Built-in channel classes + custom channels from custom_channels/."""
     out = dict(_BUILTIN)
+    # iMessage needs the macOS ``imsg`` binary and ~/Library/Messages/chat.db,
+    # so it is never offered (or started) on other platforms. An existing
+    # ``imessage`` config section is left untouched and simply skipped.
+    if sys.platform != "darwin":
+        out.pop("imessage", None)
     out.update(_discover_custom_channels())
     return out

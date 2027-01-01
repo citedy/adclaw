@@ -27,6 +27,7 @@ from ...agents.model_factory import (
 from ...agents.persona_manager import PersonaManager
 from ...agents.react_agent import AdClawAgent
 from ...config import load_config
+from ...hosted.commit import commit_workspace
 from ...constant import (
     MEMORY_COMPACT_RATIO,
     WORKING_DIR,
@@ -939,7 +940,7 @@ class AgentRunner(Runner):
             if len(msgs) > 0:
                 content = msgs[0].get_text_content()
                 if content:
-                    name = msgs[0].get_text_content()[:10]
+                    name = content[:80]
                 else:
                     name = "Media Message"
 
@@ -1394,6 +1395,8 @@ class AgentRunner(Runner):
 
             if self._chat_manager is not None and chat is not None:
                 await self._chat_manager.update_chat(chat)
+            if session_state_loaded or chat is not None:
+                await commit_workspace()
 
     def _apply_memory_manager_safe_defaults(self) -> None:
         """Keep ReMe startup on the cheapest local path unless configured."""

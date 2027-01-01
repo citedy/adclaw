@@ -97,16 +97,24 @@ RUN if [ "$ADCLAW_VARIANT" != "core" ]; then \
     fi
 
 # PinchTab: token-efficient browser control for AI agents (browser/full only).
+# A fixed release, checked against its published checksums.txt.
 RUN if [ "$ADCLAW_VARIANT" != "core" ]; then \
-      curl -fsSL https://pinchtab.com/install.sh | bash \
-      && cp /root/.pinchtab/bin/*/pinchtab-linux-* /usr/local/bin/pinchtab-bin \
-      && chmod 755 /usr/local/bin/pinchtab-bin ; \
+      ARCH="$(dpkg --print-architecture)"; \
+      case "$ARCH" in \
+        amd64) SUM=8bbb81e1f7242a08b225a7d3c557744c614bd4f58dd1d83de5c477a53a4a2674 ;; \
+        arm64) SUM=e0bb6427c658900932d7e07b26c96bd4c49e9322ad2f8cbf705732b83215f8f4 ;; \
+      esac; \
+      curl -fsSL -o /usr/local/bin/pinchtab-bin \
+        "https://github.com/pinchtab/pinchtab/releases/download/v0.15.0/pinchtab-linux-$ARCH" \
+      && echo "$SUM  /usr/local/bin/pinchtab-bin" | sha256sum -c - \
+      && chmod 755 /usr/local/bin/pinchtab-bin \
+      && ln -s pinchtab-bin /usr/local/bin/pinchtab ; \
     fi
 ENV PINCHTAB_PORT=9867
 
 # agent-browser: install CLI globally (browser/full only).
 RUN if [ "$ADCLAW_VARIANT" != "core" ]; then \
-      npm install -g agent-browser sitefetch ; \
+      npm install -g agent-browser@0.33.1 sitefetch@0.0.17 ; \
     fi
 
 # Browser env vars (harmless if binaries missing)
@@ -122,6 +130,7 @@ RUN python3 -m venv venv
 ENV PATH="/app/venv/bin:$PATH"
 
 COPY pyproject.toml README.md ./
+COPY deploy/constraints.txt ./constraints.txt
 COPY src ./src
 # Inject console dist from build stage (vite outputs to ../src/adclaw/console/).
 COPY --from=console-builder /app/src/adclaw/console/ ./src/adclaw/console/
@@ -132,6 +141,8 @@ COPY --from=console-builder /app/src/adclaw/console/ ./src/adclaw/console/
 #   browser → [browser,local]            — + Playwright
 #   full    → [all,local]                — + all optional channels + desktop tools
 # ADCLAW_PIP_EXTRAS can override this computed default.
+# constraints.txt: `uv pip compile pyproject.toml --extra all --extra local` with the
+# previous file as -c, loosened for the packages that `pip-audit` reports.
 RUN EXTRAS="${ADCLAW_PIP_EXTRAS}"; \
     if [ -z "$EXTRAS" ]; then \
       case "$ADCLAW_VARIANT" in \
@@ -142,8 +153,11 @@ RUN EXTRAS="${ADCLAW_PIP_EXTRAS}"; \
       esac; \
     fi; \
     echo ">>> Installing AdClaw with extras=${EXTRAS} (variant=${ADCLAW_VARIANT})" && \
-    pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu && \
-    pip install --no-cache-dir ".${EXTRAS}"
+    pip install --no-cache-dir -c constraints.txt torch --index-url https://download.pytorch.org/whl/cpu \
+      --extra-index-url https://pypi.org/simple && \
+    pip install --no-cache-dir -c constraints.txt ".${EXTRAS}" && \
+    pip check && \
+    python -c "import torch, adclaw.app.runner.runner; assert torch.__version__.endswith('+cpu')"
 
 # Preload the default local embedding model at build time so first production
 # memory queries don't stall while downloading from Hugging Face.

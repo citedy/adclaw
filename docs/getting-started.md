@@ -23,11 +23,12 @@ docker compose up --build -d
 ```bash
 docker run -d --name adclaw \
   --restart unless-stopped \
-  -p 8088:8088 \
+  -p 127.0.0.1:8088:8088 \
   -v adclaw-data:/app/working \
+  -v adclaw-secret:/app/working.secret \
   -e CITEDY_API_KEY=your_citedy_agent_key \
   -e TELEGRAM_BOT_TOKEN=your_telegram_bot_token \
-  nttylock/adclaw:1.0.26
+  nttylock/adclaw:1.0.34
 ```
 
 The release workflow publishes images for both `linux/amd64` and
@@ -38,7 +39,7 @@ live, `nttylock/adclaw:latest` continues to track the current full line.
 
 ## First-Run Setup
 
-1. Open `http://localhost:8088` in your browser
+1. Open `http://localhost:8088` in your browser and sign in. To see the password, run `docker exec adclaw adclaw password`
 2. The welcome wizard will guide you through:
    - **Step 1:** Enter your Citedy API key (get one free at [citedy.com/developer](https://www.citedy.com/developer))
    - **Step 2:** Choose an LLM provider (OpenRouter recommended — one key for all models)
@@ -71,6 +72,7 @@ Configure via the welcome wizard, web UI (`/models`), or ask the bot: "switch to
 2. Create a new bot with `/newbot`
 3. Copy the bot token
 4. Set it as `TELEGRAM_BOT_TOKEN` env var or configure in the web UI (`/channels`)
+5. Write to your bot. It answers with your chat ID. Add that ID to **Allowed chats** in `/channels`, or set `TELEGRAM_ALLOWED_CHATS`. The bot answers only the chats in this list
 
 ## What's Included
 
