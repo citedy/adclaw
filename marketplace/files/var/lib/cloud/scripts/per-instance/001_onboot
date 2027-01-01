@@ -15,13 +15,14 @@ chmod 600 /root/.digitalocean_password
 chmod 600 /etc/adclaw/env
 echo "ADCLAW_PASSWORD=${admin_pass}" >> /etc/adclaw/env
 
-# Start AdClaw service
-systemctl start adclaw
+# The service starts at boot, before this script, with a password of its own.
+# Restart it so that it takes the one written above.
+systemctl restart adclaw
 
 # Wait for AdClaw to be ready (up to 60 seconds)
 echo "Waiting for AdClaw to start..."
 for i in $(seq 1 12); do
-  if docker exec adclaw wget -qO- http://127.0.0.1:8088/api/health >/dev/null 2>&1; then
+  if curl -fsS -m 5 -o /dev/null http://127.0.0.1:8088/api/health 2>/dev/null; then
     echo "AdClaw is ready. On your computer run: ssh -L 8088:127.0.0.1:8088 root@${myip}"
     break
   fi

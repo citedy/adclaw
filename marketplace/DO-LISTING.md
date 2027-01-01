@@ -50,7 +50,8 @@ After creating your AdClaw Droplet, you can access it in two ways:
 
 Via the Web UI (recommended):
   1. On your computer, run: ssh -L 8088:127.0.0.1:8088 root@your_droplet_public_ipv4
-     Open http://localhost:8088 and enter the password from /root/.digitalocean_password
+     In the same window, run adclaw-ctl password to see your password.
+     Open http://localhost:8088 and enter it
   2. Follow the welcome wizard to select your LLM provider and enter your API key
   3. Start chatting with your AI marketing team
 
