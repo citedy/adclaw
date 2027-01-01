@@ -14,6 +14,7 @@ import {
   type Row,
 } from "./components";
 import styles from "./index.module.less";
+import { SkeletonRows } from "../../../components/SkeletonPlaceholders";
 
 /* ------------------------------------------------------------------ */
 /* Helpers                                                             */
@@ -271,8 +272,8 @@ function EnvironmentsPage() {
 
       {/* ---- Content ---- */}
       {loading ? (
-        <div className={styles.centerState}>
-          <span className={styles.stateText}>{t("environments.loading")}</span>
+        <div className={styles.tableCard} style={{ padding: 24 }}>
+          <SkeletonRows count={6} />
         </div>
       ) : error ? (
         <div className={styles.centerState}>

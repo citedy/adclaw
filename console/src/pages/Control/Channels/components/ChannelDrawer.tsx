@@ -3,6 +3,7 @@ import {
   Form,
   Input,
   InputNumber,
+  Select,
   Switch,
   Button,
 } from "@agentscope-ai/design";
@@ -212,6 +213,25 @@ export function ChannelDrawer({
           )}
 
           {renderExtraFields(activeKey)}
+
+          {activeKey !== "console" && (
+            <Form.Item
+              name="allowed_chats"
+              label={t("channels.allowedChats")}
+              extra={t(
+                activeKey === "imessage"
+                  ? "channels.allowedChatsHelpIMessage"
+                  : "channels.allowedChatsHelp",
+              )}
+            >
+              <Select
+                mode="tags"
+                open={false}
+                // A phone number may have spaces.
+                tokenSeparators={activeKey === "imessage" ? [","] : [",", " "]}
+              />
+            </Form.Item>
+          )}
 
           <Form.Item>
             <div className={styles.formActions}>

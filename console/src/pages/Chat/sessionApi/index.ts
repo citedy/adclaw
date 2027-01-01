@@ -4,6 +4,7 @@ import {
   IAgentScopeRuntimeWebUIMessage,
 } from "@agentscope-ai/chat";
 import api, { type ChatSpec, type Message } from "../../../api";
+import { stripBootstrapGuidance } from "../bootstrapPrompt";
 
 interface CustomWindow extends Window {
   currentSessionId?: string;
@@ -102,7 +103,7 @@ function toOutputMessage(msg: Message): OutputMessage {
  * Build a user card (AgentScopeRuntimeRequestCard) from a user message.
  */
 function buildUserCard(msg: Message): IAgentScopeRuntimeWebUIMessage {
-  const text = extractTextFromContent(msg.content);
+  const text = stripBootstrapGuidance(extractTextFromContent(msg.content));
   return {
     id: (msg.id as string) || generateId(),
     role: "user",
@@ -296,7 +297,7 @@ class SessionApi implements IAgentScopeRuntimeWebUISessionAPI {
       localStorage.setItem(this.lsKey, JSON.stringify(this.sessionList));
       this.lastFetchTime = Date.now();
       return [...this.sessionList];
-    } catch (error) {
+    } catch {
       this.sessionList = JSON.parse(localStorage.getItem(this.lsKey) || "[]");
       return [...this.sessionList];
     }
@@ -336,7 +337,7 @@ class SessionApi implements IAgentScopeRuntimeWebUISessionAPI {
       } finally {
         this.sessionFetchPromises.delete(sessionId);
       }
-    } catch (error) {
+    } catch {
       const fallbackSession = this.sessionList.find(
         (session) => session.id === sessionId,
       );
@@ -425,7 +426,7 @@ class SessionApi implements IAgentScopeRuntimeWebUISessionAPI {
       localStorage.setItem(this.lsKey, JSON.stringify(this.sessionList));
       this.lastFetchTime = Date.now();
       return [...this.sessionList];
-    } catch (error) {
+    } catch {
       if (session.id) {
         this.sessionList = this.sessionList.filter(
           (item) => item.id !== session.id,

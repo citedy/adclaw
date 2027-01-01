@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { Button } from "@agentscope-ai/design";
 import { useNavigate } from "react-router-dom";
-import { useTranslation } from "react-i18next";
 import { personaApi } from "../../api/modules/persona";
 import { request } from "../../api/request";
 import type { Persona } from "../../api/types";
 import type { CronJobSpecOutput } from "../../api/types";
+import { summarizeMarkdown } from "../../utils/markdown";
 import styles from "./index.module.less";
+import { SkeletonCardGrid } from "../../components/SkeletonPlaceholders";
 
 interface SessionInfo {
   id: string;
@@ -28,13 +29,6 @@ const ROLE_COLORS: Record<string, string> = {
 };
 
 const DEFAULT_COLOR = "#94a3b8";
-
-function extractRole(soulMd: string): string {
-  if (!soulMd) return "";
-  const firstLine = soulMd.split("\n")[0] || "";
-  // Strip markdown heading markers
-  return firstLine.replace(/^#+\s*/, "").trim();
-}
 
 function getRoleColor(persona: Persona): string {
   if (persona.is_coordinator) return ROLE_COLORS.coordinator;
@@ -91,7 +85,7 @@ function PersonaDashboardCard({
   cronJobs,
 }: PersonaDashboardCardProps) {
   const navigate = useNavigate();
-  const role = extractRole(persona.soul_md);
+  const role = summarizeMarkdown(persona.soul_md);
   const dotColor = getRoleColor(persona);
   const active = isPersonaActive(persona, sessions);
   const personaCrons = getPersonaCronJobs(persona, cronJobs);
@@ -201,7 +195,6 @@ function PersonaDashboardCard({
 }
 
 function DashboardPage() {
-  const { t } = useTranslation();
   const navigate = useNavigate();
   const [personas, setPersonas] = useState<Persona[]>([]);
   const [cronJobs, setCronJobs] = useState<CronJobSpecOutput[]>([]);
@@ -255,16 +248,7 @@ function DashboardPage() {
       </div>
 
       {loading ? (
-        <div
-          style={{
-            textAlign: "center",
-            padding: "60px 0",
-            color: "var(--citedy-slate-500)",
-            fontSize: 14,
-          }}
-        >
-          {t("common.loading")}
-        </div>
+        <SkeletonCardGrid className={styles.grid} />
       ) : personas.length === 0 ? (
         <div className={styles.emptyStateCard}>
           <div className={styles.emptyEyebrow}>Getting started</div>

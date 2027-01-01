@@ -90,14 +90,18 @@ MODELSCOPE_MODELS: List[ModelInfo] = [
 ]
 
 DASHSCOPE_MODELS: List[ModelInfo] = [
+    ModelInfo(id="qwen4-max", name="Qwen4 Max"),
+    ModelInfo(id="qwen3.8-max", name="Qwen3.8 Max"),
+    ModelInfo(id="qwen3.8-flash", name="Qwen3.8 Flash"),
+    ModelInfo(id="qwen3.7-max", name="Qwen3.7 Max"),
     ModelInfo(id="qwen3.7-plus", name="Qwen3.7 Plus"),
+    ModelInfo(id="qwen3.7-flash", name="Qwen3.7 Flash"),
     ModelInfo(id="qwen3.6-plus", name="Qwen3.6 Plus"),
-    ModelInfo(id="qwen3-coder-next", name="Qwen3 Coder Next"),
+    ModelInfo(id="qwen3.6-flash", name="Qwen3.6 Flash"),
     ModelInfo(id="qwen3.5-plus", name="Qwen3.5 Plus"),
-    ModelInfo(id="qwq-plus", name="QwQ Plus"),
-    ModelInfo(id="qwen-max-latest", name="Qwen Max Latest"),
-    ModelInfo(id="qwen3-omni-flash", name="Qwen3 Omni Flash"),
-    ModelInfo(id="qwen3-coder-plus", name="Qwen3 Coder Plus"),
+    ModelInfo(id="kimi-k3.1-pro", name="Kimi K3.1 Pro"),
+    ModelInfo(id="glm-5.3", name="GLM-5.3"),
+    ModelInfo(id="MiniMax-M3.1-Flash", name="MiniMax M3.1 Flash"),
 ]
 
 # Coding Plan allowlist is exact-string (Alibaba docs, Jul 2026).
@@ -105,29 +109,26 @@ DASHSCOPE_MODELS: List[ModelInfo] = [
 ALIYUN_CODINGPLAN_MODELS: List[ModelInfo] = [
     ModelInfo(id="qwen3.7-plus", name="Qwen3.7 Plus"),
     ModelInfo(id="qwen3.6-plus", name="Qwen3.6 Plus"),
-    ModelInfo(id="qwen3.5-plus", name="Qwen3.5 Plus"),
-    ModelInfo(id="glm-5", name="GLM-5"),
-    ModelInfo(id="glm-4.7", name="GLM-4.7"),
-    ModelInfo(id="MiniMax-M2.5", name="MiniMax M2.5"),
     ModelInfo(id="kimi-k2.5", name="Kimi K2.5"),
-    ModelInfo(id="qwen3-max-2026-01-23", name="Qwen3 Max 2026-01-23"),
-    ModelInfo(id="qwen3-coder-next", name="Qwen3 Coder Next"),
-    ModelInfo(id="qwen3-coder-plus", name="Qwen3 Coder Plus"),
+    ModelInfo(id="glm-5", name="GLM-5"),
+    ModelInfo(id="MiniMax-M2.5", name="MiniMax M2.5"),
+    ModelInfo(id="qwen3.5-plus", name="Qwen3.5 Plus"),
 ]
 
 OPENAI_MODELS: List[ModelInfo] = [
+    ModelInfo(id="gpt-6.2-astra", name="GPT-6.2 Astra"),
+    ModelInfo(id="gpt-6.2-sol", name="GPT-6.2 Sol"),
+    ModelInfo(id="gpt-6.1-terra", name="GPT-6.1 Terra"),
+    ModelInfo(id="gpt-6-luna", name="GPT-6 Luna"),
+    ModelInfo(id="gpt-6.1-sol", name="GPT-6.1 Sol"),
+    ModelInfo(id="gpt-6-astra", name="GPT-6 Astra"),
+    ModelInfo(id="gpt-6-sol", name="GPT-6 Sol"),
     ModelInfo(id="gpt-5.6-sol", name="GPT-5.6 Sol"),
     ModelInfo(id="gpt-5.6-terra", name="GPT-5.6 Terra"),
     ModelInfo(id="gpt-5.6-luna", name="GPT-5.6 Luna"),
     ModelInfo(id="gpt-5.5", name="GPT-5.5"),
     ModelInfo(id="gpt-5.4", name="GPT-5.4"),
     ModelInfo(id="gpt-5.4-mini", name="GPT-5.4 Mini"),
-    ModelInfo(id="gpt-5.4-nano", name="GPT-5.4 Nano"),
-    ModelInfo(id="gpt-5.3-codex", name="GPT-5.3 Codex"),
-    ModelInfo(id="gpt-5", name="GPT-5"),
-    ModelInfo(id="gpt-5-mini", name="GPT-5 Mini"),
-    ModelInfo(id="gpt-4.1", name="GPT-4.1"),
-    ModelInfo(id="gpt-4o-mini", name="GPT-4o Mini"),
 ]
 
 # Azure deployment names are user-defined; presets match Foundry model catalog IDs.
@@ -151,75 +152,68 @@ AZURE_OPENAI_MODELS: List[ModelInfo] = [
 ALIYUN_INTL_MODELS: List[ModelInfo] = [
     ModelInfo(id="qwen3.7-plus", name="Qwen3.7 Plus"),
     ModelInfo(id="qwen3.6-plus", name="Qwen3.6 Plus"),
-    ModelInfo(id="qwen3-coder-next", name="Qwen3 Coder Next"),
-    ModelInfo(id="qwen3.5-plus", name="Qwen3.5 Plus"),
-    ModelInfo(id="qwen3-max-2026-01-23", name="Qwen3 Max"),
-    ModelInfo(id="qwen3-coder-plus", name="Qwen3 Coder Plus"),
-    ModelInfo(id="qwen3-omni-flash", name="Qwen3 Omni Flash"),
-    ModelInfo(id="qwen-mt-plus", name="Qwen MT Plus"),
-    ModelInfo(id="glm-5", name="GLM-5"),
     ModelInfo(id="kimi-k2.5", name="Kimi K2.5"),
+    ModelInfo(id="glm-5", name="GLM-5"),
     ModelInfo(id="MiniMax-M2.5", name="MiniMax M2.5"),
+    ModelInfo(id="qwen3.5-plus", name="Qwen3.5 Plus"),
 ]
 
 OPENROUTER_MODELS: List[ModelInfo] = [
     ModelInfo(id="openrouter/auto", name="Auto (OpenRouter picks)"),
-    ModelInfo(id="openai/gpt-5.6-sol", name="GPT-5.6 Sol"),
-    ModelInfo(id="openai/gpt-5.6-terra", name="GPT-5.6 Terra"),
-    ModelInfo(id="openai/gpt-5.6-luna", name="GPT-5.6 Luna"),
-    ModelInfo(id="openai/gpt-5.5", name="GPT-5.5"),
-    ModelInfo(id="openai/gpt-5.5-pro", name="GPT-5.5 Pro"),
-    ModelInfo(id="openai/gpt-5.4", name="GPT-5.4"),
-    ModelInfo(id="openai/gpt-5.4-mini", name="GPT-5.4 Mini"),
-    ModelInfo(id="openai/gpt-5.4-nano", name="GPT-5.4 Nano"),
-    ModelInfo(id="openai/gpt-5.3-codex", name="GPT-5.3 Codex"),
-    ModelInfo(id="openai/gpt-4o-mini", name="GPT-4o Mini"),
-    ModelInfo(id="openai/gpt-oss-120b", name="GPT-OSS 120B"),
-    ModelInfo(id="anthropic/claude-fable-5", name="Claude Fable 5"),
-    ModelInfo(id="anthropic/claude-opus-5", name="Claude Opus 5"),
-    ModelInfo(id="anthropic/claude-sonnet-5", name="Claude Sonnet 5"),
-    ModelInfo(id="anthropic/claude-opus-4.8", name="Claude Opus 4.8"),
-    ModelInfo(id="anthropic/claude-opus-4.7", name="Claude Opus 4.7"),
-    ModelInfo(id="anthropic/claude-sonnet-4.6", name="Claude Sonnet 4.6"),
-    ModelInfo(id="anthropic/claude-haiku-4.5", name="Claude Haiku 4.5"),
-    ModelInfo(id="google/gemini-3.6-flash", name="Gemini 3.6 Flash"),
-    ModelInfo(id="google/gemini-3.5-flash", name="Gemini 3.5 Flash"),
-    ModelInfo(id="google/gemini-3.5-flash-lite", name="Gemini 3.5 Flash-Lite"),
-    ModelInfo(id="google/gemini-3.1-pro-preview", name="Gemini 3.1 Pro Preview"),
-    ModelInfo(id="x-ai/grok-4.5", name="Grok 4.5"),
+    ModelInfo(id="openai/gpt-6.2-astra", name="GPT-6.2 Astra"),
+    ModelInfo(id="openai/gpt-6.2-sol", name="GPT-6.2 Sol"),
+    ModelInfo(id="openai/gpt-6.1-terra", name="GPT-6.1 Terra"),
+    ModelInfo(id="openai/gpt-6-luna", name="GPT-6 Luna"),
+    ModelInfo(id="anthropic/claude-fable-5.2", name="Claude Fable 5.2"),
+    ModelInfo(id="anthropic/claude-opus-5.5", name="Claude Opus 5.5"),
+    ModelInfo(id="anthropic/claude-sonnet-5.5", name="Claude Sonnet 5.5"),
+    ModelInfo(id="anthropic/claude-haiku-5.5", name="Claude Haiku 5.5"),
+    ModelInfo(id="google/gemini-4-neon", name="Gemini 4 Neon"),
+    ModelInfo(id="google/gemini-3.8-flash", name="Gemini 3.8 Flash"),
+    ModelInfo(id="x-ai/grok-4.7", name="Grok 4.7"),
+    ModelInfo(id="moonshotai/kimi-k3.1-pro", name="Kimi K3.1 Pro"),
     ModelInfo(id="moonshotai/kimi-k3", name="Kimi K3"),
-    ModelInfo(id="moonshotai/kimi-k2.7-code", name="Kimi K2.7 Code"),
-    ModelInfo(id="moonshotai/kimi-k2.6", name="Kimi K2.6"),
-    ModelInfo(id="z-ai/glm-5.2", name="GLM 5.2"),
-    ModelInfo(id="minimax/minimax-m2.5", name="MiniMax M2.5"),
+    ModelInfo(id="z-ai/glm-5.3", name="GLM 5.3"),
+    ModelInfo(id="qwen/qwen4-max", name="Qwen4 Max"),
+    ModelInfo(id="minimax/minimax-m3.1-flash", name="MiniMax M3.1 Flash"),
+    ModelInfo(id="deepseek/deepseek-v4.1-flash", name="DeepSeek V4.1 Flash"),
     ModelInfo(id="deepseek/deepseek-v4-pro", name="DeepSeek V4 Pro"),
-    ModelInfo(id="deepseek/deepseek-v4-flash", name="DeepSeek V4 Flash"),
-    ModelInfo(id="qwen/qwen3-32b", name="Qwen3 32B"),
+    ModelInfo(id="openai/gpt-oss-120b", name="GPT-OSS 120B"),
 ]
 
 ANTHROPIC_MODELS: List[ModelInfo] = [
+    ModelInfo(id="claude-fable-5-2", name="Claude Fable 5.2"),
+    ModelInfo(id="claude-opus-5-5", name="Claude Opus 5.5"),
+    ModelInfo(id="claude-sonnet-5-5", name="Claude Sonnet 5.5"),
+    ModelInfo(id="claude-haiku-5-5", name="Claude Haiku 5.5"),
+    ModelInfo(id="claude-fable-5-1", name="Claude Fable 5.1"),
     ModelInfo(id="claude-fable-5", name="Claude Fable 5"),
     ModelInfo(id="claude-opus-5", name="Claude Opus 5"),
     ModelInfo(id="claude-sonnet-5", name="Claude Sonnet 5"),
     ModelInfo(id="claude-opus-4-8", name="Claude Opus 4.8"),
-    ModelInfo(id="claude-opus-4-7", name="Claude Opus 4.7"),
     ModelInfo(id="claude-sonnet-4-6", name="Claude Sonnet 4.6"),
-    ModelInfo(
-        id="claude-haiku-4-5-20251001",
-        name="Claude Haiku 4.5",
-    ),
 ]
 
 XAI_MODELS: List[ModelInfo] = [
+    ModelInfo(id="grok-4.7", name="Grok 4.7"),
+    ModelInfo(id="grok-4.6", name="Grok 4.6"),
     ModelInfo(id="grok-4.5", name="Grok 4.5"),
+    ModelInfo(id="grok-build-0.1", name="Grok Build 0.1"),
     ModelInfo(id="grok-4.3", name="Grok 4.3"),
-    ModelInfo(id="grok-4.20-reasoning", name="Grok 4.20 Reasoning"),
-    ModelInfo(id="grok-4.20-non-reasoning", name="Grok 4.20 Non-Reasoning"),
+    ModelInfo(id="grok-4.20-0309-reasoning", name="Grok 4.20 Reasoning"),
+    ModelInfo(
+        id="grok-4.20-0309-non-reasoning",
+        name="Grok 4.20 Non-Reasoning",
+    ),
 ]
 
 GEMINI_MODELS: List[ModelInfo] = [
+    ModelInfo(id="gemini-4-neon", name="Gemini 4 Neon"),
+    ModelInfo(id="gemini-4-carbon", name="Gemini 4 Carbon"),
+    ModelInfo(id="gemini-4-hydrogen", name="Gemini 4 Hydrogen"),
+    ModelInfo(id="gemini-4-argon", name="Gemini 4 Argon"),
+    ModelInfo(id="gemini-3.8-flash", name="Gemini 3.8 Flash"),
     ModelInfo(id="gemini-3.6-flash", name="Gemini 3.6 Flash"),
-    ModelInfo(id="gemini-3.5-flash", name="Gemini 3.5 Flash"),
     ModelInfo(id="gemini-3.5-flash-lite", name="Gemini 3.5 Flash-Lite"),
     ModelInfo(id="gemini-3.1-pro-preview", name="Gemini 3.1 Pro Preview"),
     ModelInfo(
@@ -230,73 +224,82 @@ GEMINI_MODELS: List[ModelInfo] = [
 ]
 
 GROQ_MODELS: List[ModelInfo] = [
-    ModelInfo(id="llama-3.3-70b-versatile", name="Llama 3.3 70B Versatile"),
-    ModelInfo(id="llama-3.1-8b-instant", name="Llama 3.1 8B Instant"),
-    ModelInfo(
-        id="moonshotai/Kimi-K2-Instruct-0905", name="Kimi K2 Instruct"
-    ),
     ModelInfo(id="openai/gpt-oss-120b", name="GPT-OSS 120B"),
+    ModelInfo(id="openai/gpt-oss-20b", name="GPT-OSS 20B"),
+    ModelInfo(id="qwen/qwen3.8-27b", name="Qwen3.8 27B"),
+    ModelInfo(id="qwen/qwen3.6-27b", name="Qwen3.6 27B"),
 ]
 
 DEEPSEEK_MODELS: List[ModelInfo] = [
+    ModelInfo(id="deepseek-flash", name="DeepSeek Flash"),
     ModelInfo(id="deepseek-v4-pro", name="DeepSeek V4 Pro"),
-    ModelInfo(id="deepseek-v4-flash", name="DeepSeek V4 Flash"),
 ]
 
 CEREBRAS_MODELS: List[ModelInfo] = [
+    ModelInfo(id="qwen-3.8-27b", name="Qwen 3.8 27B"),
     ModelInfo(id="gpt-oss-120b", name="GPT-OSS 120B"),
-    ModelInfo(id="zai-glm-4.7", name="Z.AI GLM 4.7"),
 ]
 
 TOGETHER_MODELS: List[ModelInfo] = [
-    ModelInfo(id="MiniMaxAI/MiniMax-M2.7", name="MiniMax M2.7"),
-    ModelInfo(id="moonshotai/Kimi-K2.6", name="Kimi K2.6"),
+    ModelInfo(id="moonshotai/Kimi-K3.1-Pro", name="Kimi K3.1 Pro"),
+    ModelInfo(id="moonshotai/Kimi-K3", name="Kimi K3"),
+    ModelInfo(id="Qwen/Qwen4-Max", name="Qwen4 Max"),
     ModelInfo(id="Qwen/Qwen3.7-Max", name="Qwen3.7 Max"),
-    ModelInfo(id="Qwen/Qwen3.5-397B-A17B", name="Qwen3.5 397B A17B"),
-    ModelInfo(id="Qwen/Qwen3.5-9B", name="Qwen3.5 9B"),
-    ModelInfo(id="zai-org/GLM-5.1", name="GLM 5.1"),
-    ModelInfo(id="zai-org/GLM-5", name="GLM 5"),
-    ModelInfo(id="deepseek-ai/DeepSeek-V4-Pro", name="DeepSeek V4 Pro"),
+    ModelInfo(id="Qwen/Qwen3.7-Plus", name="Qwen3.7 Plus"),
+    ModelInfo(id="Qwen/Qwen3.8-Flash", name="Qwen3.8 Flash"),
+    ModelInfo(id="zai-org/GLM-5.3", name="GLM 5.3"),
+    ModelInfo(id="zai-org/GLM-5.3-Flash", name="GLM 5.3 Flash"),
+    ModelInfo(
+        id="deepseek-ai/DeepSeek-V4.1-Flash",
+        name="DeepSeek V4.1 Flash",
+    ),
+    ModelInfo(id="deepseek-ai/DeepSeek-V4-Pro-0813", name="DeepSeek V4 Pro"),
+    ModelInfo(id="MiniMaxAI/MiniMax-M3.1-Flash", name="MiniMax M3.1 Flash"),
     ModelInfo(id="openai/gpt-oss-120b", name="GPT-OSS 120B"),
 ]
 
 MISTRAL_MODELS: List[ModelInfo] = [
-    ModelInfo(id="mistral-large-latest", name="Mistral Large"),
+    ModelInfo(id="mistral-large-4", name="Mistral Large 4"),
+    ModelInfo(id="mistral-medium-latest", name="Mistral Medium"),
     ModelInfo(id="mistral-small-latest", name="Mistral Small"),
+    ModelInfo(id="magistral-medium-latest", name="Magistral Medium"),
+    ModelInfo(id="codestral-latest", name="Codestral"),
 ]
 
 # Model API IDs from https://www.baseten.co/products/model-apis/ (Jul 2026).
 # DeepSeek v3.1 and MiniMax M2.5 were deprecated 2026-06-24.
 BASETEN_MODELS: List[ModelInfo] = [
+    ModelInfo(id="moonshotai/Kimi-K3.1-Pro", name="Kimi K3.1 Pro"),
     ModelInfo(id="moonshotai/Kimi-K3", name="Kimi K3"),
-    ModelInfo(id="moonshotai/Kimi-K2.7-Code", name="Kimi K2.7 Code"),
+    ModelInfo(id="zai-org/GLM-5.3", name="GLM 5.3"),
+    ModelInfo(id="zai-org/GLM-5.3-Fast", name="GLM 5.3 Fast"),
+    ModelInfo(id="zai-org/GLM-5.3-Flash", name="GLM 5.3 Flash"),
     ModelInfo(id="zai-org/GLM-5.2", name="GLM 5.2"),
-    ModelInfo(id="zai-org/GLM-5.2-Fast", name="GLM 5.2 Fast"),
-    ModelInfo(id="zai-org/GLM-5", name="GLM 5"),
-    ModelInfo(id="deepseek-v4-pro", name="DeepSeek V4 Pro"),
-    ModelInfo(id="openai/gpt-oss-120b", name="OpenAI GPT OSS 120B"),
+    ModelInfo(
+        id="deepseek-ai/DeepSeek-V4.1-Flash",
+        name="DeepSeek V4.1 Flash",
+    ),
+    ModelInfo(id="deepseek-ai/DeepSeek-V4-Pro-0813", name="DeepSeek V4 Pro"),
+    ModelInfo(id="openai/gpt-oss-120b", name="GPT-OSS 120B"),
     ModelInfo(
         id="nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B",
         name="Nemotron 3 Ultra",
     ),
+    ModelInfo(
+        id="nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B",
+        name="Nemotron 3.5 Super VL",
+    ),
 ]
 
 MINIMAX_MODELS: List[ModelInfo] = [
-    ModelInfo(id="MiniMax-M2.7", name="MiniMax M2.7"),
-    ModelInfo(id="MiniMax-M2.7-highspeed", name="MiniMax M2.7 Highspeed"),
-    ModelInfo(id="MiniMax-M2.5", name="MiniMax M2.5"),
-    ModelInfo(id="MiniMax-M2.5-highspeed", name="MiniMax M2.5 Highspeed"),
-]
-
-INCEPTION_MODELS: List[ModelInfo] = [
-    ModelInfo(id="mercury-2", name="Mercury 2"),
+    ModelInfo(id="MiniMax-M3.1-Flash", name="MiniMax M3.1 Flash"),
+    ModelInfo(id="MiniMax-M3", name="MiniMax M3"),
 ]
 
 MOONSHOT_MODELS: List[ModelInfo] = [
+    ModelInfo(id="kimi-k3.1-pro", name="Kimi K3.1 Pro"),
+    ModelInfo(id="kimi-k3.1-pro-highspeed", name="Kimi K3.1 Pro Highspeed"),
     ModelInfo(id="kimi-k3", name="Kimi K3"),
-    ModelInfo(id="kimi-k2.7-code", name="Kimi K2.7 Code"),
-    ModelInfo(id="kimi-k2.7-code-highspeed", name="Kimi K2.7 Code Highspeed"),
-    ModelInfo(id="kimi-k2.6", name="Kimi K2.6"),
 ]
 
 PROVIDER_MODELSCOPE = ProviderDefinition(
@@ -464,14 +467,6 @@ PROVIDER_MINIMAX = ProviderDefinition(
     models=MINIMAX_MODELS,
 )
 
-PROVIDER_INCEPTION = ProviderDefinition(
-    id="inception",
-    name="Inception Labs",
-    default_base_url="https://api.inceptionlabs.ai/v1",
-    api_key_prefix="",
-    models=INCEPTION_MODELS,
-)
-
 PROVIDER_MOONSHOT = ProviderDefinition(
     id="moonshot",
     name="Moonshot AI",
@@ -481,14 +476,15 @@ PROVIDER_MOONSHOT = ProviderDefinition(
 )
 
 ZAI_MODELS: List[ModelInfo] = [
+    ModelInfo(id="glm-5.3", name="GLM-5.3"),
+    ModelInfo(id="glm-5.3-flash", name="GLM-5.3 Flash"),
+    ModelInfo(id="glm-5.3-flashx", name="GLM-5.3 FlashX"),
     ModelInfo(id="glm-5.2", name="GLM-5.2"),
     ModelInfo(id="glm-5.1", name="GLM-5.1"),
-    ModelInfo(id="glm-5v-turbo", name="GLM-5V Turbo"),
     ModelInfo(id="glm-5", name="GLM-5"),
     ModelInfo(id="glm-5-turbo", name="GLM-5 Turbo"),
     ModelInfo(id="glm-4.7", name="GLM-4.7"),
     ModelInfo(id="glm-4.6", name="GLM-4.6"),
-    ModelInfo(id="glm-4.5", name="GLM-4.5"),
 ]
 
 PROVIDER_ZAI = ProviderDefinition(
@@ -500,9 +496,8 @@ PROVIDER_ZAI = ProviderDefinition(
 )
 
 MIMO_MODELS: List[ModelInfo] = [
-    ModelInfo(id="mimo-v2.5", name="MiMo-V2.5"),
-    ModelInfo(id="mimo-v2.5-pro", name="MiMo-V2.5-Pro"),
-    ModelInfo(id="mimo-v2-omni", name="MiMo-V2-Omni"),
+    ModelInfo(id="mimo-v2.6-pro", name="MiMo-V2.6-Pro"),
+    ModelInfo(id="mimo-v2.6-flash", name="MiMo-V2.6-Flash"),
 ]
 
 PROVIDER_MIMO = ProviderDefinition(
@@ -536,7 +531,6 @@ _BUILTIN_IDS: frozenset[str] = frozenset(
         "mistral",
         "baseten",
         "minimax",
-        "inception",
         "moonshot",
         "zai",
     ],
@@ -555,7 +549,6 @@ PROVIDERS: dict[str, ProviderDefinition] = {
     PROVIDER_MISTRAL.id: PROVIDER_MISTRAL,
     PROVIDER_BASETEN.id: PROVIDER_BASETEN,
     PROVIDER_MINIMAX.id: PROVIDER_MINIMAX,
-    PROVIDER_INCEPTION.id: PROVIDER_INCEPTION,
     PROVIDER_MOONSHOT.id: PROVIDER_MOONSHOT,
     PROVIDER_ZAI.id: PROVIDER_ZAI,
     PROVIDER_ALIYUN_INTL.id: PROVIDER_ALIYUN_INTL,

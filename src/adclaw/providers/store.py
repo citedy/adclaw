@@ -40,6 +40,9 @@ logger = logging.getLogger(__name__)
 
 _PROVIDERS_JSON = SECRET_DIR / "providers.json"
 _HOST_AI_PROVIDER_ID = "adclaw-host-ai"
+MANAGED_HOST_AI_PROVIDER_ID = _HOST_AI_PROVIDER_ID
+_HOST_AI_PROVIDER_ENV = "ADCLAW_HOST_AI_PROVIDER"
+_HOST_AI_DEFAULT_MODEL_ENV = "ADCLAW_HOST_AI_DEFAULT_MODEL"
 _HOST_AI_TOKEN_PREFIX = "ach_"
 _HOST_AI_ALLOWED_HOSTS_ENV = "ADCLAW_HOST_AI_DIRECT_ALLOWED_HOSTS"
 _HOST_AI_DEFAULT_ALLOWED_HOSTS = ("real.adclaw.app",)
@@ -403,6 +406,32 @@ def _ensure_all_providers(providers: dict[str, ProviderSettings]) -> None:
         _normalize_special_provider_settings(pid, providers[pid])
 
 
+def _restore_managed_host_ai_provider(
+    custom_providers: dict[str, CustomProviderData],
+) -> bool:
+    """Re-add AdClaw AI from the Worker-provided env copy if it is missing."""
+    raw = os.environ.get(_HOST_AI_PROVIDER_ENV, "")
+    if not raw.strip():
+        return False
+    existing = custom_providers.get(MANAGED_HOST_AI_PROVIDER_ID)
+    if existing is not None and existing.api_key:
+        return False
+    try:
+        provider = CustomProviderData.model_validate(json.loads(raw))
+    except (ValueError, TypeError):
+        logger.warning("Ignoring invalid %s value", _HOST_AI_PROVIDER_ENV)
+        return False
+    if (
+        provider.id != MANAGED_HOST_AI_PROVIDER_ID
+        or not provider.api_key
+        or not _host_ai_base_url_allowed(provider.base_url)
+    ):
+        logger.warning("Ignoring unusable %s value", _HOST_AI_PROVIDER_ENV)
+        return False
+    custom_providers[MANAGED_HOST_AI_PROVIDER_ID] = provider
+    return True
+
+
 # -- Load / Save --
 
 
@@ -436,6 +465,7 @@ def load_providers_json(path: Optional[Path] = None) -> ProvidersData:
         except (json.JSONDecodeError, ValueError):
             providers = {}
 
+    _restore_managed_host_ai_provider(custom_providers)
     sync_custom_providers(custom_providers)
     sync_local_models()
     sync_ollama_models()
@@ -448,6 +478,18 @@ def load_providers_json(path: Optional[Path] = None) -> ProvidersData:
         fallback=fallback,
     )
     _validate_active_llm(data)
+    if not data.active_llm.provider_id:
+        default_model = os.environ.get(_HOST_AI_DEFAULT_MODEL_ENV, "")
+        host_ai = custom_providers.get(MANAGED_HOST_AI_PROVIDER_ID)
+        if (
+            host_ai is not None
+            and default_model
+            and any(m.id == default_model for m in host_ai.models)
+        ):
+            data.active_llm = ModelSlotConfig(
+                provider_id=MANAGED_HOST_AI_PROVIDER_ID,
+                model=default_model,
+            )
     save_providers_json(data, path)
     return data
 
@@ -566,7 +608,12 @@ def _resolve_slot(
             provider_id=pid,
         )
 
-    if pid not in data.custom_providers and pid not in data.providers:
+    # A built-in provider that was removed from the registry (its settings can
+    # linger in providers.json) must not be called from the active slot or a
+    # fallback chain.
+    if pid not in data.custom_providers and (
+        defn is None or pid not in data.providers
+    ):
         return None
     base_url, api_key = data.get_credentials(pid)
     return ResolvedModelConfig(
@@ -738,6 +785,10 @@ def create_custom_provider(
 def delete_custom_provider(provider_id: str) -> ProvidersData:
     if is_builtin(provider_id):
         raise ValueError(f"Cannot delete built-in provider '{provider_id}'.")
+    if provider_id == MANAGED_HOST_AI_PROVIDER_ID:
+        raise ValueError(
+            "AdClaw AI is included with your plan and cannot be removed.",
+        )
 
     data = load_providers_json()
     if provider_id not in data.custom_providers:

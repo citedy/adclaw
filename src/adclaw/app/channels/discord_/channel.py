@@ -77,6 +77,16 @@ class DiscordChannel(BaseChannel):
             async def on_message(message):
                 if message.author.bot:
                     return
+                refused = self.refusal(
+                    message.author.id,
+                    message.channel.id,
+                    message.guild.id if message.guild else None,
+                    private=message.guild is None,
+                )
+                if refused is not None:
+                    if refused:
+                        await message.channel.send(refused)
+                    return
                 text = (message.content or "").strip()
                 attachments = message.attachments
 

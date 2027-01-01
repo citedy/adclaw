@@ -3,6 +3,7 @@ import { DeleteOutlined, EditOutlined } from "@ant-design/icons";
 import { Brain } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { Persona } from "../../../api/types";
+import { summarizeMarkdown } from "../../../utils/markdown";
 import styles from "../index.module.less";
 
 interface PersonaCardProps {
@@ -24,9 +25,7 @@ export function PersonaCard({
 }: PersonaCardProps) {
   const { t } = useTranslation();
 
-  const soulPreview = persona.soul_md
-    ? persona.soul_md.split("\n").slice(0, 2).join("\n")
-    : "";
+  const soulPreview = summarizeMarkdown(persona.soul_md);
 
   const modelLabel =
     persona.model_provider && persona.model_name
@@ -60,7 +59,7 @@ export function PersonaCard({
 
         {soulPreview && (
           <div className={styles.soulPreview}>
-            <code>{soulPreview}</code>
+            <span>{soulPreview}</span>
           </div>
         )}
 

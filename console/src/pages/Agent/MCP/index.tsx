@@ -5,6 +5,7 @@ import { MCPClientCard } from "./components";
 import { useMCP } from "./useMCP";
 import { useTranslation } from "react-i18next";
 import { request } from "../../../api/request";
+import { SkeletonCardGrid } from "../../../components/SkeletonPlaceholders";
 
 type MCPTransport = "stdio" | "streamable_http" | "sse";
 const CITEDY_MCP_TOOLS_URL = "https://www.citedy.com/tools/mcp";
@@ -306,9 +307,7 @@ function MCPPage() {
       )}
 
       {loading ? (
-        <div style={{ textAlign: "center", padding: 60 }}>
-          <p style={{ color: "#64748b" }}>{t("common.loading")}</p>
-        </div>
+        <SkeletonCardGrid className="citedy-content-grid" />
       ) : clients.length === 0 ? (
         <Empty description={t("mcp.emptyState")} />
       ) : (

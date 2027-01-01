@@ -11,7 +11,10 @@ import logging
 import re
 from abc import ABC
 from typing import (
+    FrozenSet,
+    Iterable,
     Optional,
+    Set,
     Dict,
     Any,
     List,
@@ -70,6 +73,9 @@ OutgoingContentPart = Union[
 ]
 
 
+_MAX_REFUSED_CHATS = 1000
+
+
 class BaseChannel(ABC):
     """Base for all channels. Queue lives in ChannelManager; channel defines
     how to consume via consume_one().
@@ -92,6 +98,9 @@ class BaseChannel(ABC):
         self._show_tool_details = show_tool_details
         self._filter_tool_messages = filter_tool_messages
         self._enqueue: EnqueueCallback = None
+        # Nobody, until the owner allows someone.
+        self._allowed_chats: FrozenSet[str] = frozenset()
+        self._refused_chats: Set[str] = set()
         self._render_style = RenderStyle(
             show_tool_details=show_tool_details,
             filter_tool_messages=filter_tool_messages,
@@ -251,6 +260,38 @@ class BaseChannel(ABC):
         pending = self._pending_content_by_session.pop(session_id, [])
         merged = pending + list(content_parts)
         return (True, merged)
+
+    def allow_chats(self, chats: Iterable[Any]) -> None:
+        """Set the ids of the people and groups this channel answers."""
+        self._allowed_chats = frozenset(str(item).strip() for item in chats or ()) - {""}
+        enabled = getattr(self, "enabled", False) and self.channel != "console"
+        if enabled and not self._allowed_chats:
+            logger.warning(
+                "%s: no allowed chats yet, so the bot answers nobody. "
+                "Add yours in Channels > Allowed chats.",
+                self.channel,
+            )
+
+    def refusal(self, sender: Any, *groups: Any, private: bool) -> Optional[str]:
+        """Return None when the chat is allowed, else what to answer.
+
+        The answer is empty for groups and for a chat that already had it.
+        """
+        ids = [str(item).strip() for item in (sender, *groups) if item]
+        if self._allowed_chats.intersection(ids):
+            return None
+        if not private or not ids or ids[0] in self._refused_chats:
+            return ""
+        if len(self._refused_chats) >= _MAX_REFUSED_CHATS:
+            # Strangers must not use up the answer its owner needs.
+            self._refused_chats.clear()
+        self._refused_chats.add(ids[0])
+        return (
+            "This bot is private.\n\n"
+            f"Your chat ID: {ids[0]}\n\n"
+            "If this is your bot, open AdClaw, go to Channels, open this channel, "
+            "add the ID to Allowed chats and save."
+        )
 
     def set_enqueue(self, cb: EnqueueCallback) -> None:
         """Set enqueue callback (called by ChannelManager)."""
@@ -727,7 +768,7 @@ class BaseChannel(ABC):
         preserve from self. filter_tool_messages is per-channel config, so
         we read from new config.
         """
-        return self.__class__.from_config(
+        channel = self.__class__.from_config(
             process=self._process,
             config=config,
             on_reply_sent=self._on_reply_sent,
@@ -738,6 +779,8 @@ class BaseChannel(ABC):
                 False,
             ),
         )
+        channel.allow_chats(getattr(config, "allowed_chats", ()))
+        return channel
 
     async def start(self) -> None:
         raise NotImplementedError

@@ -15,9 +15,15 @@ spec:
         - key: CITEDY_API_KEY
           scope: RUN_TIME
           type: SECRET
+        - key: ADCLAW_PASSWORD
+          scope: RUN_TIME
+          type: SECRET
         - key: TELEGRAM_BOT_TOKEN
           scope: RUN_TIME
           type: SECRET
+        - key: TELEGRAM_ALLOWED_CHATS
+          scope: RUN_TIME
+          value: ""
         - key: ADCLAW_ENABLED_CHANNELS
           scope: RUN_TIME
           value: discord,dingtalk,feishu,qq,console,telegram

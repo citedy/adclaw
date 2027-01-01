@@ -17,6 +17,15 @@ import { getApiUrl, getApiToken } from "../../api/config";
 import { providerApi } from "../../api/modules/provider";
 import { personaApi } from "../../api/modules/persona";
 import type { Persona } from "../../api/types/persona";
+import {
+  EMPTY_STEPS,
+  parseToolStreamEvent,
+  reduceToolSteps,
+  visibleToolSteps,
+  type ToolStepsState,
+  type ToolStreamEvent,
+} from "./toolLabels";
+import { resolveRequestSessionId } from "./sessionId";
 import styles from "./index.module.less";
 
 interface PersonaTabsProps {
@@ -179,6 +188,7 @@ interface LiveChatStatus {
   stage: LiveChatStage;
   detail: string;
   startedAt: number;
+  tools: ToolStepsState;
 }
 
 interface StreamFailureMetadata {
@@ -189,6 +199,7 @@ interface StreamFailureMetadata {
 interface StreamEventInspection {
   stage: LiveChatStage | null;
   hasRenderableOutput: boolean;
+  toolEvent: ToolStreamEvent | null;
 }
 
 interface WorkspaceWakePayload {
@@ -659,7 +670,7 @@ function inspectStreamEvent(eventText: string): StreamEventInspection {
   const data = streamDataFromEvent(eventText);
 
   if (!data || data === "[DONE]") {
-    return { stage: null, hasRenderableOutput: false };
+    return { stage: null, hasRenderableOutput: false, toolEvent: null };
   }
 
   try {
@@ -668,11 +679,13 @@ function inspectStreamEvent(eventText: string): StreamEventInspection {
     return {
       stage: structuredStage || classifyStreamText(data),
       hasRenderableOutput: payloadHasRenderableOutput(payload),
+      toolEvent: parseToolStreamEvent(payload),
     };
   } catch {
     return {
       stage: classifyStreamText(data),
       hasRenderableOutput: false,
+      toolEvent: null,
     };
   }
 }
@@ -721,6 +734,10 @@ function LiveProgressStatus({ status }: { status: LiveChatStatus }) {
     Math.round((now - status.startedAt) / 1000),
   );
   const liveDetail = liveDetailForElapsed(status, elapsedSeconds);
+  const steps =
+    status.stage === "error" || status.stage === "waking"
+      ? []
+      : visibleToolSteps(status.tools);
 
   return (
     <div className={styles.liveProgress}>
@@ -746,7 +763,30 @@ function LiveProgressStatus({ status }: { status: LiveChatStatus }) {
               ? WORKSPACE_WAKE_TITLE
               : `${status.personaName} is working`}
           </div>
-          <div className={styles.liveProgressDetail}>{liveDetail}</div>
+          {steps.length > 0 ? (
+            <div className={styles.liveSteps}>
+              {steps.map((step) =>
+                step.doneAt !== null ? (
+                  <div key={step.callId} className={styles.liveStepDone}>
+                    ✓ {step.label}
+                  </div>
+                ) : (
+                  <div key={step.callId} className={styles.liveStepRunning}>
+                    {[
+                      status.tools.actor ?? status.personaName,
+                      step.label,
+                      `${Math.max(
+                        0,
+                        Math.round((now - step.startedAt) / 1000),
+                      )}s`,
+                    ].join(" · ")}
+                  </div>
+                ),
+              )}
+            </div>
+          ) : (
+            <div className={styles.liveProgressDetail}>{liveDetail}</div>
+          )}
         </div>
         {status.stage !== "error" && (
           <span className={styles.liveProgressElapsed} aria-hidden="true">
@@ -915,6 +955,19 @@ export default function ChatPage() {
       );
     };
 
+    const applyToolEvent = (requestId: string, event: ToolStreamEvent) => {
+      setLiveChatStatus((current) =>
+        current?.requestId === requestId
+          ? {
+              ...current,
+              tools: reduceToolSteps(current.tools, event, Date.now(), (id) =>
+                displayPersonaName(personas, id),
+              ),
+            }
+          : current,
+      );
+    };
+
     const clearLiveStatus = (
       requestId: string,
       delayMs = LIVE_STATUS_SUCCESS_CLEAR_DELAY_MS,
@@ -983,7 +1036,11 @@ export default function ChatPage() {
       const lastMessage = input[input.length - 1];
       const session = lastMessage?.session || {};
 
-      const session_id = currentSessionId || session?.session_id || "";
+      const session_id = resolveRequestSessionId(
+        currentSessionId,
+        window.currentSessionId,
+        session?.session_id,
+      );
       const user_id = window.currentUserId || session?.user_id || "default";
       const channel = window.currentChannel || session?.channel || "console";
       const requestId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -998,6 +1055,7 @@ export default function ChatPage() {
         stage: "thinking",
         detail: liveDetailForStage("thinking"),
         startedAt: Date.now(),
+        tools: EMPTY_STEPS,
       });
 
       // Prepend @persona tag if a persona is selected via chip bar
@@ -1032,6 +1090,7 @@ export default function ChatPage() {
         channel,
         stream: true,
         ...biz_params,
+        id: requestId,
       };
 
       const headers: HeadersInit = {
@@ -1165,6 +1224,9 @@ export default function ChatPage() {
                       detail: liveDetailForStage(inspection.stage),
                     });
                   }
+                  if (inspection.toolEvent) {
+                    applyToolEvent(requestId, inspection.toolEvent);
+                  }
                 }
 
                 if (releasedRenderableStream) {
@@ -1189,6 +1251,9 @@ export default function ChatPage() {
                   stage: inspection.stage,
                   detail: liveDetailForStage(inspection.stage),
                 });
+              }
+              if (inspection.toolEvent) {
+                applyToolEvent(requestId, inspection.toolEvent);
               }
             }
 

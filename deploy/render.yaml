@@ -8,7 +8,11 @@ services:
     envVars:
       - key: CITEDY_API_KEY
         sync: false
+      - key: ADCLAW_PASSWORD
+        generateValue: true
       - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_ALLOWED_CHATS
         sync: false
       - key: ADCLAW_ENABLED_CHANNELS
         value: discord,dingtalk,feishu,qq,console,telegram

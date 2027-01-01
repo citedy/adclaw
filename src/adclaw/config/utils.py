@@ -2,10 +2,12 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 import plistlib
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from typing import Optional, Tuple
 
@@ -19,6 +21,9 @@ from ..constant import (
     WORKING_DIR,
 )
 from .config import Config, HeartbeatConfig, LastApiConfig, LastDispatchConfig
+from .storage import ConfigStorageError, hosted_config_storage
+
+logger = logging.getLogger(__name__)
 
 
 def _discover_system_chromium_path() -> Optional[str]:
@@ -348,14 +353,49 @@ def _migrate_citedy_mcp_description(config: Config) -> bool:
     return changed
 
 
+def _refresh_config_cache(path: Path, content: bytes) -> None:
+    """Keep the local file available to existing config watchers and exports."""
+    pending = None
+    try:
+        if path.is_file() and path.read_bytes() == content:
+            return
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as file:
+            pending = Path(file.name)
+            file.write(content)
+        pending.replace(path)
+    except OSError:
+        logger.warning("Unable to refresh the local config cache")
+    finally:
+        if pending:
+            try:
+                pending.unlink(missing_ok=True)
+            except OSError:
+                logger.warning("Unable to remove a temporary config cache")
+
+
 def load_config(config_path: Optional[Path] = None) -> Config:
-    """Load config from file. Returns default Config if file is missing."""
+    """Read hosted config, or load the local file and default if absent."""
     if config_path is None:
         config_path = get_config_path()
-    if not config_path.is_file():
+    storage = hosted_config_storage(config_path, get_config_path())
+    revision = None
+    content = None
+    if storage:
+        content, revision = storage.read()
+        try:
+            data = json.loads(content)
+        except (ValueError, RecursionError) as error:
+            raise ConfigStorageError(
+                "Hosted configuration is invalid"
+            ) from error
+        if not isinstance(data, dict):
+            raise ConfigStorageError("Hosted configuration is not an object")
+    elif config_path.is_file():
+        with open(config_path, "r", encoding="utf-8") as file:
+            data = json.load(file)
+    else:
         return Config()
-    with open(config_path, "r", encoding="utf-8") as file:
-        data = json.load(file)
     # Backward compat: top-level last_api_host / last_api_port -> last_api
     if "last_api_host" in data or "last_api_port" in data:
         la = data.setdefault("last_api", {})
@@ -363,7 +403,17 @@ def load_config(config_path: Optional[Path] = None) -> Config:
             la["host"] = data.get("last_api_host")
         if "port" not in la and "last_api_port" in data:
             la["port"] = data.get("last_api_port")
-    config = Config.model_validate(data)
+    try:
+        config = Config.model_validate(data)
+    except ValueError as error:
+        if storage:
+            raise ConfigStorageError(
+                "Hosted configuration is invalid"
+            ) from error
+        raise
+    config._storage_revision = revision
+    if content is not None:
+        _refresh_config_cache(config_path, content)
     if _migrate_citedy_mcp_description(config):
         save_config(config, config_path)
     return config
@@ -373,14 +423,18 @@ def save_config(config: Config, config_path: Optional[Path] = None) -> None:
     """Save the config to the file."""
     if config_path is None:
         config_path = get_config_path()
+    data = config.model_dump(mode="json", by_alias=True)
+    storage = hosted_config_storage(config_path, get_config_path())
+    if storage:
+        content = json.dumps(data, indent=2, ensure_ascii=False).encode("utf-8")
+        config._storage_revision = storage.write(
+            content, config._storage_revision
+        )
+        _refresh_config_cache(config_path, content)
+        return
     config_path.parent.mkdir(parents=True, exist_ok=True)
     with open(config_path, "w", encoding="utf-8") as file:
-        json.dump(
-            config.model_dump(mode="json", by_alias=True),
-            file,
-            indent=2,
-            ensure_ascii=False,
-        )
+        json.dump(data, file, indent=2, ensure_ascii=False)
 
 
 def get_heartbeat_config() -> HeartbeatConfig:

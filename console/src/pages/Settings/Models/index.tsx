@@ -13,6 +13,7 @@ import {
 import { useTranslation } from "react-i18next";
 import type { ProviderInfo } from "../../../api/types/provider";
 import styles from "./index.module.less";
+import { SkeletonCardGrid } from "../../../components/SkeletonPlaceholders";
 
 /* ------------------------------------------------------------------ */
 /* Main Page                                                           */
@@ -58,7 +59,17 @@ function ModelsPage() {
   return (
     <div className={styles.page}>
       {loading ? (
-        <LoadingState message={t("models.loading")} />
+        <>
+          <PageHeader
+            title={t("models.llmTitle")}
+            description={t("models.llmDescription")}
+          />
+          <SkeletonCardGrid
+            className={styles.providerCards}
+            count={4}
+            cardStyle={{ width: 280 }}
+          />
+        </>
       ) : error ? (
         <LoadingState message={error} error onRetry={fetchAll} />
       ) : (

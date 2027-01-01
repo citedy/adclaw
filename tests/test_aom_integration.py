@@ -126,7 +126,8 @@ class TestFullCycle:
         """Bulk ingest 1000 memories with skip_llm=True."""
         ingest = IngestAgent(store, embedder, fake_llm_caller, config)
         items = [
-            {"content": f"Bulk memory item number {i} with unique content"}
+            # Unique tokens per item so near-duplicate detection (R3) keeps all
+            {"content": f"alpha{i} beta{i} gamma{i} delta{i} epsilon{i}"}
             for i in range(1000)
         ]
         results = await ingest.ingest_batch(items, skip_llm=True)

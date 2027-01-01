@@ -49,7 +49,8 @@ AdClaw is an open-source AI marketing agent platform that gives you a team of sp
 After creating your AdClaw Droplet, you can access it in two ways:
 
 Via the Web UI (recommended):
-  1. Open http://your_droplet_public_ipv4:8088 in your browser
+  1. On your computer, run: ssh -L 8088:127.0.0.1:8088 root@your_droplet_public_ipv4
+     Open http://localhost:8088 and enter the password from /root/.digitalocean_password
   2. Follow the welcome wizard to select your LLM provider and enter your API key
   3. Start chatting with your AI marketing team
 
@@ -64,16 +65,16 @@ Management commands (via SSH):
   adclaw-ctl restart   — restart service
 
 Configuration file: /etc/adclaw/env
-To connect a Telegram bot: add TELEGRAM_BOT_TOKEN to /etc/adclaw/env and run adclaw-ctl restart
+To connect a Telegram bot: add TELEGRAM_BOT_TOKEN to /etc/adclaw/env and run adclaw-ctl restart,
+then add the chat ID your bot shows in Channels > Telegram > Allowed chats
 ```
 
 ---
 
 ## Port / Path
 
-- **Port:** 8088
+- **Port:** (none: the console opens only through SSH)
 - **Path:** (leave empty)
-- **Quick access URL:** `http://ip-address:8088`
 
 ---
 

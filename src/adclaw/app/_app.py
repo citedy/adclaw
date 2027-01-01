@@ -10,10 +10,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from agentscope_runtime.engine.app import AgentApp
 from agentscope_runtime.engine.schemas.agent_schemas import (
     AgentResponse,
@@ -24,6 +24,7 @@ from agentscope_runtime.engine.schemas.agent_schemas import (
 )
 
 from .runner import AgentRunner
+from .runner.hosted_turns import HostedTurn, TurnConflict, begin_turn, hosted_history_pairs
 from .runner.runner import _agent_query_timeout_message
 from ..agents.persona_manager import PersonaManager
 from ..config import (  # pylint: disable=no-name-in-module
@@ -31,7 +32,15 @@ from ..config import (  # pylint: disable=no-name-in-module
     update_last_dispatch,
     ConfigWatcher,
 )
+from ..config.storage import ConfigStorageConflict, ConfigStorageError
 from ..config.utils import get_jobs_path, get_chats_path, get_config_path
+from .access import AccessMiddleware
+from ..hosted.commit import (
+    HostedWorkspaceCommitMiddleware,
+    checkpoint_periodically,
+    commit_workspace,
+)
+from ..hosted.workspace import WorkspaceUnavailable, hosted_workspace
 from ..constant import DOCS_ENABLED, LOG_LEVEL_ENV, CORS_ORIGINS, WORKING_DIR
 from ..__version__ import __version__
 from ..utils.logging import setup_logger
@@ -233,6 +242,11 @@ async def lifespan(app: FastAPI):  # pylint: disable=too-many-statements
     channel_manager.set_error_tracker(error_tracker)
     watchdog_task = asyncio.create_task(watchdog.start())
     app.state.watchdog = watchdog
+    checkpoint_task = (
+        asyncio.create_task(checkpoint_periodically(), name="hosted_checkpoint")
+        if hosted_workspace() is not None
+        else None
+    )
 
     try:
         if mcp_initial_config is not None:
@@ -245,6 +259,8 @@ async def lifespan(app: FastAPI):  # pylint: disable=too-many-statements
     finally:
         if hasattr(app.state, "watchdog"):
             app.state.watchdog.stop()
+        if checkpoint_task is not None:
+            checkpoint_task.cancel()
         # stop order: watchers -> cron -> channels -> mcp -> runner
         try:
             await config_watcher.stop()
@@ -284,6 +300,28 @@ app = FastAPI(
     redoc_url="/redoc" if DOCS_ENABLED else None,
     openapi_url="/openapi.json" if DOCS_ENABLED else None,
 )
+
+@app.exception_handler(WorkspaceUnavailable)
+async def workspace_storage_error(_request, _error: WorkspaceUnavailable):
+    return JSONResponse(status_code=503, content={"detail": "Workspace storage unavailable"})
+
+
+app.add_middleware(HostedWorkspaceCommitMiddleware)
+app.add_middleware(AccessMiddleware)
+
+
+@app.exception_handler(ConfigStorageError)
+async def config_storage_error(_request, error: ConfigStorageError):
+    conflict = isinstance(error, ConfigStorageConflict)
+    return JSONResponse(
+        status_code=409 if conflict else 503,
+        content={
+            "detail": (
+                str(error) if conflict else "Configuration storage unavailable"
+            ),
+        },
+    )
+
 
 # Apply CORS middleware if CORS_ORIGINS is set
 if CORS_ORIGINS:
@@ -345,6 +383,17 @@ def read_root():
 def get_version():
     """Return the current AdClaw version."""
     return {"version": __version__}
+
+
+@app.post("/api/hosted/checkpoint", status_code=204)
+def hosted_checkpoint():
+    """Final checkpoint before an idle stop.
+
+    The commit middleware publishes the workspace before this 204 is sent and
+    answers 503 when storage cannot confirm it, so the host keeps the
+    container running instead of stopping it with unsaved writes.
+    """
+    return Response(status_code=204)
 
 
 _AGENT_PROCESS_TIMEOUT_ENV = "ADCLAW_AGENT_QUERY_TIMEOUT_SECONDS"
@@ -493,6 +542,28 @@ def _active_host_ai_direct_config() -> _HostAiDirectConfig | None:
     return _HostAiDirectConfig(base_url=base_url, api_key=api_key, model=model)
 
 
+def _active_llm_is_customer_provider() -> bool:
+    """Return true when the customer selected their own (non-managed) provider.
+
+    Direct chat only exists to talk to the managed Host AI endpoint. A customer
+    who switched Models to their own key gets the normal agent loop (tools and
+    MCP) instead of a dead-end "Host AI is not ready" error.
+    """
+    try:
+        from ..providers.store import get_active_llm_config
+
+        cfg = get_active_llm_config()
+    except (KeyError, ValueError, AttributeError):
+        return False
+    provider_id = (getattr(cfg, "provider_id", "") or "").strip()
+    return bool(provider_id) and provider_id != _HOST_AI_PROVIDER_ID
+
+
+def _host_ai_direct_chat_active() -> bool:
+    """Return true when this chat request must use hosted direct chat."""
+    return _host_ai_direct_chat_enabled() and not _active_llm_is_customer_provider()
+
+
 def _request_text_from_content(content) -> str:
     """Extract visible text from AgentScope-runtime request content."""
     if isinstance(content, str):
@@ -527,6 +598,10 @@ def _request_messages_for_host_ai(request: dict) -> list[dict[str, str]]:
             continue
         messages.append({"role": role, "content": text})
 
+    return _limit_host_ai_history(messages)
+
+
+def _limit_host_ai_history(messages: list[dict[str, str]]) -> list[dict[str, str]]:
     history_limit = max(
         1,
         _env_int(
@@ -535,6 +610,29 @@ def _request_messages_for_host_ai(request: dict) -> list[dict[str, str]]:
         ),
     )
     return messages[-history_limit:]
+
+
+async def _journal_messages_for_host_ai(
+    request: dict,
+    request_messages: list[dict[str, str]],
+) -> list[dict[str, str]]:
+    """Earlier completed turns from the journal plus the current message."""
+    current = _latest_user_message(request_messages)
+    session_id, user_id, request_id = (
+        request.get("session_id"), request.get("user_id"), request.get("id"),
+    )
+    if not current or not all(isinstance(v, str) and v for v in (session_id, user_id, request_id)):
+        return request_messages
+    try:
+        earlier = await asyncio.to_thread(hosted_history_pairs, session_id, user_id, request_id)
+    except (OSError, ValueError, KeyError):
+        return request_messages
+    if not earlier:
+        return request_messages
+    messages = _limit_host_ai_history([*earlier, {"role": "user", "content": current}])
+    while messages and messages[0]["role"] != "user":
+        messages.pop(0)
+    return messages
 
 
 def _latest_user_message(messages: list[dict[str, str]]) -> str:
@@ -613,10 +711,13 @@ def _host_ai_persona_context(
         "Keep responses concise, concrete, and useful for a customer dashboard chat.",
         "Do not claim that you executed local shell commands, browser actions, files, or MCP tools unless a tool result is explicitly present in the conversation.",
         "If the user asks for a handoff to another @persona, summarize the handoff and address the target persona by name.",
+        "You cannot run work in the background, schedule tasks, or message the user later. Never promise to report back, notify, or continue after this reply, and never say a task is in progress, delegated and running, or a percentage done. A handoff to another @persona is only text in this reply. Do what you can in this reply; otherwise say plainly that you cannot and tell the user what to do next.",
     ]
     if os.environ.get("CITEDY_API_KEY"):
+        # Direct chat never calls tools. Do not tell the model that Citedy
+        # tooling is available: it then promises articles it cannot produce.
         lines.append(
-            "Citedy workspace connected: the customer has Citedy credits and Citedy tooling available in this hosted workspace.",
+            "A Citedy account is connected to this workspace, but Citedy tools and other MCP tools cannot be called in this chat mode. Do not say you will run Citedy work (articles, research, publishing). Offer a plan or a draft in this reply and tell the user which Citedy screen or tool can run it.",
         )
 
     if persona is not None:
@@ -754,10 +855,13 @@ async def _host_ai_direct_sse_events(
     request: dict,
     cfg: _HostAiDirectConfig,
     timeout_seconds: float,
+    turn: HostedTurn | None = None,
 ):
     """Yield protocol-compatible SSE events for hosted direct chat."""
     seq = SequenceNumberGenerator()
     request_messages = _request_messages_for_host_ai(request)
+    if turn is not None and not turn.replay:
+        request_messages = await _journal_messages_for_host_ai(request, request_messages)
     system_context, normalized_messages, resolved_persona_id = _host_ai_persona_context(
         request,
         request_messages,
@@ -778,56 +882,62 @@ async def _host_ai_direct_sse_events(
     yield seq.yield_with_sequence(message.in_progress())
     yield seq.yield_with_sequence(content.in_progress())
 
-    stream = _stream_host_ai_direct_completion(
-        cfg,
-        completion_messages,
-        timeout_seconds,
-    )
-    try:
-        if timeout_seconds <= 0:
-            async for chunk in stream:
-                output_text += chunk
-                yield seq.yield_with_sequence(
-                    TextContent(
-                        index=0,
-                        msg_id=message.id,
-                        text=chunk,
-                        delta=True,
-                    ).in_progress(),
-                )
-        else:
-            loop = asyncio.get_running_loop()
-            deadline = loop.time() + timeout_seconds
-            while True:
-                remaining = deadline - loop.time()
-                if remaining <= 0:
-                    raise asyncio.TimeoutError()
-                try:
-                    chunk = await asyncio.wait_for(stream.__anext__(), remaining)
-                except StopAsyncIteration:
-                    break
-                output_text += chunk
-                yield seq.yield_with_sequence(
-                    TextContent(
-                        index=0,
-                        msg_id=message.id,
-                        text=chunk,
-                        delta=True,
-                    ).in_progress(),
-                )
-    except asyncio.TimeoutError:
-        try:
-            await asyncio.wait_for(stream.aclose(), _AGENT_PROCESS_CLEANUP_SECONDS)
-        except Exception:
-            logger.debug("Host AI direct stream close failed after timeout")
-        timed_out = True
-        output_text = _agent_query_timeout_message(timeout_seconds)
-
-    if not output_text.strip():
-        output_text = (
-            "I could not produce a visible answer. Retry once with a shorter "
-            "request, or open Settings -> Models to connect your own provider."
+    if turn and turn.replay:
+        output_text = turn.answer or ""
+    else:
+        stream = _stream_host_ai_direct_completion(
+            cfg,
+            completion_messages,
+            timeout_seconds,
         )
+        try:
+            if timeout_seconds <= 0:
+                async for chunk in stream:
+                    output_text += chunk
+                    yield seq.yield_with_sequence(
+                        TextContent(
+                            index=0,
+                            msg_id=message.id,
+                            text=chunk,
+                            delta=True,
+                        ).in_progress(),
+                    )
+            else:
+                loop = asyncio.get_running_loop()
+                deadline = loop.time() + timeout_seconds
+                while True:
+                    remaining = deadline - loop.time()
+                    if remaining <= 0:
+                        raise asyncio.TimeoutError()
+                    try:
+                        chunk = await asyncio.wait_for(stream.__anext__(), remaining)
+                    except StopAsyncIteration:
+                        break
+                    output_text += chunk
+                    yield seq.yield_with_sequence(
+                        TextContent(
+                            index=0,
+                            msg_id=message.id,
+                            text=chunk,
+                            delta=True,
+                        ).in_progress(),
+                    )
+        except asyncio.TimeoutError:
+            try:
+                await asyncio.wait_for(stream.aclose(), _AGENT_PROCESS_CLEANUP_SECONDS)
+            except Exception:
+                logger.debug("Host AI direct stream close failed after timeout")
+            timed_out = True
+            output_text = _agent_query_timeout_message(timeout_seconds)
+
+        if not output_text.strip():
+            output_text = (
+                "I could not produce a visible answer. Retry once with a shorter "
+                "request, or open Settings -> Models to connect your own provider."
+            )
+
+    if turn and not turn.replay:
+        await turn.complete(output_text)
 
     completed_content = TextContent(
         index=0,
@@ -971,7 +1081,7 @@ def _customer_error_event(request: dict, code: str, message: str, start_sequence
     )
 
 
-async def _agent_process_sse_generator(request: dict):
+async def _agent_process_sse_generator(request: dict, turn: HostedTurn | None = None):
     """Stream chat through an AdClaw-owned SSE watchdog.
 
     The upstream AgentScope route can leave clients with no terminal event when
@@ -980,7 +1090,7 @@ async def _agent_process_sse_generator(request: dict):
     a single request deadline, and emits a visible final message on timeout.
     """
     request = _request_with_stable_response_id(request)
-    direct_enabled = _host_ai_direct_chat_enabled()
+    direct_enabled = _host_ai_direct_chat_active()
     timeout_seconds = _agent_process_timeout_seconds()
     if direct_enabled and timeout_seconds <= 0:
         timeout_seconds = _HOST_AI_DIRECT_DEFAULT_TIMEOUT_SECONDS
@@ -1008,10 +1118,19 @@ async def _agent_process_sse_generator(request: dict):
                 request,
                 direct_cfg,
                 timeout_seconds,
+                turn,
             ):
                 sequence_number = getattr(event, "sequence_number", None)
                 if isinstance(sequence_number, int):
                     last_sequence = max(last_sequence, sequence_number)
+                yield _sse_event(event)
+            return
+        except WorkspaceUnavailable:
+            for event in _customer_error_event(
+                request, "adclaw_workspace_unavailable",
+                "The reply could not be saved. Refresh the chat after the workspace recovers.",
+                last_sequence + 1,
+            ):
                 yield _sse_event(event)
             return
         except _HostAiDirectCustomerError as exc:
@@ -1098,6 +1217,17 @@ async def _agent_process_sse_generator(request: dict):
             sequence_number = getattr(chunk, "sequence_number", None)
             if isinstance(sequence_number, int):
                 last_sequence = max(last_sequence, sequence_number)
+            if isinstance(chunk, AgentResponse) and getattr(chunk, "status", None) == "completed":
+                try:
+                    await commit_workspace()
+                except WorkspaceUnavailable:
+                    for event in _customer_error_event(
+                        request, "adclaw_workspace_unavailable",
+                        "The workspace could not save the message. Refresh after it recovers.",
+                        last_sequence + 1,
+                    ):
+                        yield _sse_event(event)
+                    return
             yield _sse_event(chunk)
             next_task = None
     except asyncio.CancelledError:
@@ -1116,8 +1246,36 @@ async def _agent_process_sse_generator(request: dict):
 @app.post("/api/agent/process", include_in_schema=False)
 async def adclaw_agent_process(request: dict):
     """Run the console chat stream with AdClaw-owned timeout semantics."""
+    turn = None
+    if hosted_workspace() is not None and _host_ai_direct_chat_active():
+        request = _request_with_stable_response_id(request)
+        text = _latest_user_message(_request_messages_for_host_ai(request))
+        if not text:
+            raise HTTPException(status_code=422, detail="A text message is required")
+        user_id = request.get("user_id") or "default"
+        channel = request.get("channel") or "console"
+        session_id = request.get("session_id") or f"{channel}:{user_id}"
+        if not isinstance(session_id, str) or not isinstance(user_id, str) or not isinstance(channel, str):
+            raise HTTPException(status_code=422, detail="A chat session and user are required")
+        request = {**request, "session_id": session_id, "user_id": user_id}
+        try:
+            await app.state.chat_manager.get_or_create_chat(
+                session_id=session_id,
+                user_id=user_id,
+                channel=channel,
+                name=text[:80],
+            )
+            turn = await begin_turn(request["id"], session_id, user_id, text)
+        except TurnConflict as error:
+            raise HTTPException(status_code=409, detail=str(error)) from error
+    elif hosted_workspace() is not None and not request.get("session_id"):
+        # The agent loop keeps its memory per session; a new console chat in
+        # the All tab sends none, so give it the same default as direct chat.
+        user_id = request.get("user_id") or "default"
+        channel = request.get("channel") or "console"
+        request = {**request, "session_id": f"{channel}:{user_id}", "user_id": user_id}
     return StreamingResponse(
-        _agent_process_sse_generator(request),
+        _agent_process_sse_generator(request, turn),
         media_type="text/event-stream",
         headers={
             "Cache-Control": "no-cache",

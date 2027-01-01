@@ -6,6 +6,7 @@ import { SkillCard, SkillDrawer } from "./components";
 import { useSkills } from "./useSkills";
 import { useTranslation } from "react-i18next";
 import styles from "./index.module.less";
+import { SkeletonCardGrid } from "../../../components/SkeletonPlaceholders";
 
 function SkillsPage() {
   const { t } = useTranslation();
@@ -205,9 +206,7 @@ function SkillsPage() {
       </Modal>
 
       {loading ? (
-        <div className={styles.loading}>
-          <span className={styles.loadingText}>{t("common.loading")}</span>
-        </div>
+        <SkeletonCardGrid className={styles.skillsGrid} />
       ) : (
         <div className={styles.skillsGrid}>
           {skills

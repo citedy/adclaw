@@ -3,7 +3,6 @@
 
 from __future__ import annotations
 
-import asyncio
 import json
 import logging
 from typing import Optional
@@ -91,11 +90,7 @@ async def coordinator_cron_tick(
             step.persona_id,
             step.task[:120],
         )
-        # execute_delegation is sync — run in executor to avoid blocking
-        loop = asyncio.get_running_loop()
-        result = await loop.run_in_executor(
-            None, execute_delegation, persona, step.task, persona_manager
-        )
+        result = await execute_delegation(persona, step.task, persona_manager)
 
         outcome_status = (
             "failed" if result.startswith(DELEGATION_FAILED_PREFIX) else "success"

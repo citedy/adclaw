@@ -518,6 +518,16 @@ class FeishuChannel(BaseChannel):
             chat_type = str(
                 getattr(message, "chat_type", "p2p") or "p2p",
             ).strip()
+            refused = self.refusal(
+                sender_id,
+                chat_id,
+                private=chat_type == "p2p",
+            )
+            if refused is not None:
+                if refused:
+                    await self._send_text("open_id", sender_id, refused)
+                return
+
             msg_type = str(
                 getattr(message, "message_type", "text") or "text",
             ).strip()

@@ -632,9 +632,13 @@ def _create_remote_model_instance(
             float(timeout_seconds), connect=10.0,
         )
 
+    provider_id = llm_cfg.provider_id if llm_cfg else ""
     model_kwargs = {
         "api_key": api_key,
-        "stream": True,
+        # Managed Host AI answers with one JSON completion even when a stream
+        # is requested (the Worker forces JSON for stability); a streaming
+        # client then reads nothing and the agent loop ends with no answer.
+        "stream": provider_id != _HOST_AI_PROVIDER_ID,
         "client_kwargs": client_kwargs,
     }
     generate_kwargs = _host_ai_generate_kwargs(

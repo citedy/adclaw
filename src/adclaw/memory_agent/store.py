@@ -12,6 +12,7 @@ from typing import List, Optional, Tuple
 
 import aiosqlite
 
+from ..hosted.commit import commit_workspace
 from .models import Consolidation, Memory, _utcnow
 
 logger = logging.getLogger(__name__)
@@ -62,7 +63,12 @@ class MemoryStore:
 
         await self._create_tables()
         await self._migrate_v2()
+        await self._commit()
+
+    async def _commit(self) -> None:
+        assert self._db is not None
         await self._db.commit()
+        await commit_workspace()
 
     async def _create_tables(self) -> None:
         assert self._db is not None
@@ -222,7 +228,7 @@ class MemoryStore:
         if embedding is not None:
             await self.upsert_embedding(memory.id, embedding, "unknown")
 
-        await self._db.commit()
+        await self._commit()
         return memory
 
     async def get_memory(self, memory_id: str) -> Optional[Memory]:
@@ -267,7 +273,7 @@ class MemoryStore:
                 "UPDATE memories SET is_deleted = 1, updated_at = ? WHERE id = ?",
                 (_utcnow(), memory_id),
             )
-        await self._db.commit()
+        await self._commit()
         return cur.rowcount > 0
 
     async def recent_memories(self, limit: int = 100) -> List[Memory]:
@@ -291,7 +297,7 @@ class MemoryStore:
             "WHERE id = ?",
             (content, content_hash, _utcnow(), memory_id),
         )
-        await self._db.commit()
+        await self._commit()
         return cur.rowcount > 0
 
     async def get_unconsolidated_memories(self, limit: int = 50) -> List[Memory]:
@@ -312,7 +318,7 @@ class MemoryStore:
                 "UPDATE memories SET last_consolidated_at = ? WHERE id = ?",
                 (now, mid),
             )
-        await self._db.commit()
+        await self._commit()
 
     # ------ embeddings ------
 
@@ -342,7 +348,7 @@ class MemoryStore:
         except Exception:
             pass
 
-        await self._db.commit()
+        await self._commit()
 
     async def vector_search(
         self,
@@ -444,7 +450,7 @@ class MemoryStore:
                 consolidation.created_at,
             ),
         )
-        await self._db.commit()
+        await self._commit()
         return consolidation
 
     async def list_consolidations(self, limit: int = 50) -> List[Consolidation]:
@@ -506,7 +512,7 @@ class MemoryStore:
             "INSERT OR REPLACE INTO processed_files (file_path, processed_at) VALUES (?, ?)",
             (file_path, _utcnow()),
         )
-        await self._db.commit()
+        await self._commit()
 
     # ------ v2: consolidation gate helpers ------
 
@@ -526,7 +532,7 @@ class MemoryStore:
                 "UPDATE memories SET last_verified_at = ? WHERE id = ?",
                 (now, mid),
             )
-        await self._db.commit()
+        await self._commit()
 
     async def mark_superseded(self, loser_id: str, winner_id: str) -> None:
         assert self._db is not None
@@ -534,7 +540,7 @@ class MemoryStore:
             "UPDATE memories SET superseded_by = ?, is_deleted = 1, updated_at = ? WHERE id = ?",
             (winner_id, _utcnow(), loser_id),
         )
-        await self._db.commit()
+        await self._commit()
 
     async def cleanup_orphan_consolidations(self) -> int:
         """Delete consolidations where all source memories are soft-deleted."""
@@ -554,7 +560,7 @@ class MemoryStore:
                 )
                 removed += 1
         if removed:
-            await self._db.commit()
+            await self._commit()
         return removed
 
     # ------ helpers ------

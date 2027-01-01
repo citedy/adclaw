@@ -19,6 +19,15 @@ dependencies = [
     "python-telegram-bot>=20.0",
     "aiosqlite>=0.19.0",
     "sqlite-vec>=0.1.1",
+    # agentscope 1.0.18 imports names that mcp 2 removed.
+    "mcp<2",
+    # Without the extra, SQLAlchemy 2.1 leaves out greenlet and agentscope cannot start.
+    "sqlalchemy[asyncio]>=2.0,<2.1",
+    # agentscope 1.0.18 was written for these versions of the model clients.
+    "openai>=2,<3",
+    "anthropic<1",
+    "dashscope<2",
+    "pillow>=13.0.0",
 ]
 
 [project.urls]

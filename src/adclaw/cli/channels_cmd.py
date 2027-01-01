@@ -493,16 +493,36 @@ def configure_console(current_config: ConsoleConfig) -> ConsoleConfig:
     return current_config
 
 
+def _ask_allowed_chats(configure, hint="write to the bot to see yours"):
+    """Ask, after the channel's own questions, whom the bot answers."""
+
+    def run(current_config):
+        config = configure(current_config)
+        if config.enabled:
+            allowed = click.prompt(
+                "Allowed chat IDs, separated by commas "
+                f"({hint}; empty: it answers nobody)",
+                default=",".join(str(item) for item in config.allowed_chats),
+                type=str,
+            )
+            config.allowed_chats = [
+                item.strip() for item in allowed.split(",") if item.strip()
+            ]
+        return config
+
+    return run
+
+
 # ── reusable channel configuration flow (used by init_cmd too) ─────
 
 # Full registry — filtered at runtime by get_channel_configurators().
 _ALL_CHANNEL_CONFIGURATORS = {
-    "imessage": ("iMessage", configure_imessage),
-    "discord": ("Discord", configure_discord),
-    "telegram": ("Telegram", configure_telegram),
-    "dingtalk": ("DingTalk", configure_dingtalk),
-    "feishu": ("Feishu", configure_feishu),
-    "qq": ("QQ", configure_qq),
+    "imessage": ("iMessage", _ask_allowed_chats(configure_imessage, "phone numbers or emails")),
+    "discord": ("Discord", _ask_allowed_chats(configure_discord)),
+    "telegram": ("Telegram", _ask_allowed_chats(configure_telegram)),
+    "dingtalk": ("DingTalk", _ask_allowed_chats(configure_dingtalk)),
+    "feishu": ("Feishu", _ask_allowed_chats(configure_feishu)),
+    "qq": ("QQ", _ask_allowed_chats(configure_qq)),
     "console": ("Console", configure_console),
 }
 

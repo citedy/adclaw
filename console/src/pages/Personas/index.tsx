@@ -6,6 +6,7 @@ import { PersonaCard, PersonaDrawer } from "./components";
 import { usePersonas } from "./usePersonas";
 import { useTranslation } from "react-i18next";
 import styles from "./index.module.less";
+import { SkeletonCardGrid } from "../../components/SkeletonPlaceholders";
 
 function PersonasPage() {
   const { t } = useTranslation();
@@ -109,9 +110,7 @@ function PersonasPage() {
       </div>
 
       {loading ? (
-        <div className={styles.loading}>
-          <span className={styles.loadingText}>{t("common.loading")}</span>
-        </div>
+        <SkeletonCardGrid className={styles.personasGrid} />
       ) : personas.length === 0 ? (
         <div className={styles.emptyState}>{t("personas.emptyState")}</div>
       ) : (

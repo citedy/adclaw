@@ -20,6 +20,7 @@ from agentscope_runtime.engine.schemas.agent_schemas import (
 )
 
 from ....config.config import TelegramConfig as TelegramChannelConfig
+from ...access import access_headers
 from ..base import (
     BaseChannel,
     OnReplySent,
@@ -317,6 +318,16 @@ class TelegramChannel(BaseChannel):
             meta = _message_meta(update)
             chat_id = meta.get("chat_id", "")
 
+            refused = self.refusal(
+                chat_id,
+                meta.get("user_id"),
+                private=not meta.get("is_group"),
+            )
+            if refused is not None:
+                if refused:
+                    await context.bot.send_message(chat_id=chat_id, text=refused)
+                return
+
             # Strip @botname from commands (e.g. /skills@your_bot → /skills)
             text = raw_text.split("@")[0] if raw_text.startswith("/") else raw_text
 
@@ -373,6 +384,8 @@ class TelegramChannel(BaseChannel):
             chat = query.message.chat if query.message else None
             chat_id = str(chat.id) if chat else ""
             bot = context.bot
+            if self.refusal(chat_id, query.from_user.id, private=False) is not None:
+                return
 
             # --- Persona selection ---
             if data.startswith("persona::"):
@@ -701,7 +714,7 @@ class TelegramChannel(BaseChannel):
         """Fetch personas from local API."""
         import httpx
         try:
-            async with httpx.AsyncClient() as client:
+            async with httpx.AsyncClient(headers=access_headers()) as client:
                 r = await client.get(
                     "http://localhost:8088/api/agents/personas",
                     timeout=5,
@@ -716,7 +729,7 @@ class TelegramChannel(BaseChannel):
         """Fetch providers with configured API keys."""
         import httpx
         try:
-            async with httpx.AsyncClient() as client:
+            async with httpx.AsyncClient(headers=access_headers()) as client:
                 r = await client.get(
                     "http://localhost:8088/api/models",
                     timeout=5,
@@ -731,7 +744,7 @@ class TelegramChannel(BaseChannel):
         """Fetch currently active model."""
         import httpx
         try:
-            async with httpx.AsyncClient() as client:
+            async with httpx.AsyncClient(headers=access_headers()) as client:
                 r = await client.get(
                     "http://localhost:8088/api/models/active",
                     timeout=5,
@@ -746,7 +759,7 @@ class TelegramChannel(BaseChannel):
         """Fetch skills list."""
         import httpx
         try:
-            async with httpx.AsyncClient() as client:
+            async with httpx.AsyncClient(headers=access_headers()) as client:
                 r = await client.get(
                     "http://localhost:8088/api/skills",
                     timeout=5,
@@ -761,7 +774,7 @@ class TelegramChannel(BaseChannel):
         """Fetch diagnostics health."""
         import httpx
         try:
-            async with httpx.AsyncClient() as client:
+            async with httpx.AsyncClient(headers=access_headers()) as client:
                 r = await client.get(
                     "http://localhost:8088/api/diagnostics/health",
                     timeout=5,
@@ -776,7 +789,7 @@ class TelegramChannel(BaseChannel):
         """Switch active model via API."""
         import httpx
         try:
-            async with httpx.AsyncClient() as client:
+            async with httpx.AsyncClient(headers=access_headers()) as client:
                 r = await client.put(
                     "http://localhost:8088/api/models/active",
                     json={

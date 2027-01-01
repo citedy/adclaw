@@ -72,6 +72,7 @@ from .init_cmd import init_cmd  # noqa: E402
 _record(".init_cmd", time.perf_counter() - _t)
 
 _t = time.perf_counter()
+from .password_cmd import password_cmd  # noqa: E402
 from .providers_cmd import models_group  # noqa: E402
 
 _record(".providers_cmd", time.perf_counter() - _t)
@@ -132,5 +133,6 @@ cli.add_command(cron_group)
 cli.add_command(env_group)
 cli.add_command(init_cmd)
 cli.add_command(models_group)
+cli.add_command(password_cmd)
 cli.add_command(skills_group)
 cli.add_command(uninstall_cmd)

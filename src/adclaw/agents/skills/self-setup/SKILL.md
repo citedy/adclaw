@@ -28,19 +28,19 @@ All commands use `curl` via your shell tool. Base URL: `http://localhost:8088/ap
 ### List All Providers
 
 ```bash
-curl -s http://localhost:8088/api/models | python3 -m json.tool
+curl -s -H "Authorization: Bearer $(adclaw password)" http://localhost:8088/api/models | python3 -m json.tool
 ```
 
 ### Get Active Model
 
 ```bash
-curl -s http://localhost:8088/api/models/active | python3 -m json.tool
+curl -s -H "Authorization: Bearer $(adclaw password)" http://localhost:8088/api/models/active | python3 -m json.tool
 ```
 
 ### Set Active Model
 
 ```bash
-curl -s -X PUT http://localhost:8088/api/models/active \
+curl -s -H "Authorization: Bearer $(adclaw password)" -X PUT http://localhost:8088/api/models/active \
   -H "Content-Type: application/json" \
   -d '{"provider_id": "PROVIDER_ID", "model": "MODEL_ID"}'
 ```
@@ -48,7 +48,7 @@ curl -s -X PUT http://localhost:8088/api/models/active \
 ### Configure Provider API Key
 
 ```bash
-curl -s -X PUT http://localhost:8088/api/models/PROVIDER_ID/config \
+curl -s -H "Authorization: Bearer $(adclaw password)" -X PUT http://localhost:8088/api/models/PROVIDER_ID/config \
   -H "Content-Type: application/json" \
   -d '{"api_key": "USER_API_KEY"}'
 ```
@@ -58,7 +58,7 @@ curl -s -X PUT http://localhost:8088/api/models/PROVIDER_ID/config \
 For providers not in the built-in list (Together AI, Groq, Fireworks, DeepInfra, etc.):
 
 ```bash
-curl -s -X POST http://localhost:8088/api/models/custom-providers \
+curl -s -H "Authorization: Bearer $(adclaw password)" -X POST http://localhost:8088/api/models/custom-providers \
   -H "Content-Type: application/json" \
   -d '{
     "id": "provider-id",
@@ -74,7 +74,7 @@ curl -s -X POST http://localhost:8088/api/models/custom-providers \
 ### Test Provider Connection
 
 ```bash
-curl -s -X POST http://localhost:8088/api/models/PROVIDER_ID/test \
+curl -s -H "Authorization: Bearer $(adclaw password)" -X POST http://localhost:8088/api/models/PROVIDER_ID/test \
   -H "Content-Type: application/json" \
   -d '{"api_key": "OPTIONAL_KEY", "base_url": "OPTIONAL_URL"}'
 ```
@@ -82,13 +82,13 @@ curl -s -X POST http://localhost:8088/api/models/PROVIDER_ID/test \
 ### Delete Custom Provider
 
 ```bash
-curl -s -X DELETE http://localhost:8088/api/models/PROVIDER_ID
+curl -s -H "Authorization: Bearer $(adclaw password)" -X DELETE http://localhost:8088/api/models/PROVIDER_ID
 ```
 
 ### Add Model to Existing Provider
 
 ```bash
-curl -s -X POST http://localhost:8088/api/models/PROVIDER_ID/models \
+curl -s -H "Authorization: Bearer $(adclaw password)" -X POST http://localhost:8088/api/models/PROVIDER_ID/models \
   -H "Content-Type: application/json" \
   -d '{"id": "model-id", "name": "Model Name"}'
 ```
@@ -137,10 +137,10 @@ To check or update the Citedy MCP tools integration:
 
 ```bash
 # Check status
-curl -s http://localhost:8088/api/citedy/status | python3 -m json.tool
+curl -s -H "Authorization: Bearer $(adclaw password)" http://localhost:8088/api/citedy/status | python3 -m json.tool
 
 # Save Citedy API key
-curl -s -X POST http://localhost:8088/api/citedy/save-api-key \
+curl -s -H "Authorization: Bearer $(adclaw password)" -X POST http://localhost:8088/api/citedy/save-api-key \
   -H "Content-Type: application/json" \
   -d '{"api_key": "citedy_agent_..."}'
 ```
@@ -151,10 +151,10 @@ curl -s -X POST http://localhost:8088/api/citedy/save-api-key \
 
 ```bash
 # List MCP clients
-curl -s http://localhost:8088/api/mcp | python3 -m json.tool
+curl -s -H "Authorization: Bearer $(adclaw password)" http://localhost:8088/api/mcp | python3 -m json.tool
 
 # Add/update MCP client
-curl -s -X POST http://localhost:8088/api/mcp \
+curl -s -H "Authorization: Bearer $(adclaw password)" -X POST http://localhost:8088/api/mcp \
   -H "Content-Type: application/json" \
   -d '{
     "key": "client_key",

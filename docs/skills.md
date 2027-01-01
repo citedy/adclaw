@@ -164,9 +164,9 @@ AdClaw ships with **122 built-in skills** across 10 categories. All skills are s
 |-------|-------------|
 | `pdf` | Read, create, edit, and manipulate PDF files |
 | `docx` | Create, read, edit Word documents |
+| `html-presentation-deck` | Create clean HTML presentation decks with screenshot-ready themes |
 | `pptx` | Create and edit PowerPoint presentations |
 | `xlsx` | Create and manipulate Excel spreadsheets |
-| `html-presentation-deck` | Create browser-native HTML presentation decks |
 
 ## Utility Skills (10)
 
@@ -198,10 +198,10 @@ Navigate to the Skills page to enable, disable, or view installed skills. Each s
 ### Via API
 ```bash
 # List all skills
-curl http://localhost:8088/api/skills
+curl -H "Authorization: Bearer $(adclaw password)" http://localhost:8088/api/skills
 
 # Enable a skill
-curl -X POST http://localhost:8088/api/skills/enable \
+curl -H "Authorization: Bearer $(adclaw password)" -X POST http://localhost:8088/api/skills/enable \
   -H "Content-Type: application/json" \
   -d '{"skill_name": "citedy-seo-agent"}'
 ```

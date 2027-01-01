@@ -10,6 +10,7 @@ from agentscope.session import JSONSession
 from agentscope.memory import InMemoryMemory
 
 from .manager import ChatManager
+from .hosted_turns import hosted_history
 from .models import (
     ChatSpec,
     ChatHistory,
@@ -159,14 +160,18 @@ async def get_chat(
     try:
         with open(session_path, "r", encoding="utf-8") as file:
             state = json.load(file)
-    except Exception:
-        return ChatHistory(messages=[])
-    memories = state.get("agent", {}).get("memory", [])
+    except (OSError, ValueError):
+        state = {}
+    memories = state.get("agent", {}).get("memory")
     memory = InMemoryMemory()
-    memory.load_state_dict(memories)
+    # A hosted direct-chat session keeps its turns in the hosted journal and
+    # may have no native session file yet; an empty state is not loadable.
+    if memories:
+        memory.load_state_dict(memories)
 
     memories = await memory.get_memory()
     messages = agentscope_msg_to_message(memories)
+    messages.extend(hosted_history(chat_spec.session_id, chat_spec.user_id))
     return ChatHistory(messages=messages)
 
 

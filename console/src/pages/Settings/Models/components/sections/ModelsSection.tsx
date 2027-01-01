@@ -83,6 +83,14 @@ export function ModelsSection({
     setDirty(false);
   }, [currentSlot?.provider_id, currentSlot?.model]);
 
+  const activeProvider = providers.find(
+    (p) => p.id === currentSlot?.provider_id,
+  );
+  const activeModelName = [
+    ...(activeProvider?.models ?? []),
+    ...(activeProvider?.extra_models ?? []),
+  ].find((m) => m.id === currentSlot?.model)?.name;
+
   const chosenProvider = providers.find((p) => p.id === selectedProviderId);
   const modelOptions = chosenProvider?.models ?? [];
   const hasModels = modelOptions.length > 0;
@@ -171,10 +179,13 @@ export function ModelsSection({
       <div className={styles.slotHeader}>
         <h3 className={styles.slotTitle}>{t("models.llmConfiguration")}</h3>
         {currentSlot?.provider_id && currentSlot?.model && (
-          <span className={styles.slotCurrent}>
+          <span
+            className={styles.slotCurrent}
+            title={`${currentSlot.provider_id} / ${currentSlot.model}`}
+          >
             {t("models.active", {
-              provider: currentSlot.provider_id,
-              model: currentSlot.model,
+              provider: activeProvider?.name || currentSlot.provider_id,
+              model: activeModelName || currentSlot.model,
             })}
           </span>
         )}

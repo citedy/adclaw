@@ -1008,7 +1008,7 @@ def test_html_deck_conditional_root_cascades_sibling_rules(tmp_path):
 <head>
 <style>
 :root { --paper: #ffffff; --panel: #eeeeee; --muted: #555555; }
-@media (max-width: 760px) { :root { --paper: #000000; --panel: #000000; --muted: #ffffff; } }
+@media (max-width: 760px) { :root { --paper: #000000; --panel: #000000; } }
 @media (max-width: 760px) { :root { --muted: #333333; } }
 </style>
 </head>

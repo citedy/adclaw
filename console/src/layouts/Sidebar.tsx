@@ -262,9 +262,11 @@ export default function Sidebar({ selectedKey }: SidebarProps) {
             <div
               style={{
                 display: "flex",
-                alignItems: "center",
-                gap: 10,
+                flexDirection: "column",
+                justifyContent: "center",
+                gap: 4,
                 minWidth: 0,
+                flex: 1,
               }}
             >
               <img
@@ -279,12 +281,16 @@ export default function Sidebar({ selectedKey }: SidebarProps) {
               />
               {version && (
                 <span
+                  title={`v${version}`}
                   style={{
                     fontSize: 11,
                     color: "#94a3b8",
                     fontWeight: 400,
                     lineHeight: 1,
                     whiteSpace: "nowrap",
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    maxWidth: "100%",
                   }}
                 >
                   v{version}
@@ -383,7 +389,9 @@ export default function Sidebar({ selectedKey }: SidebarProps) {
             <span style={{ display: "flex", alignItems: "center", gap: 4 }}>
               <Wallet size={14} />
               {citedyBalance.credits != null
-                ? `${citedyBalance.credits} credits`
+                ? `${new Intl.NumberFormat("en-US").format(
+                    citedyBalance.credits,
+                  )} credits`
                 : citedyBalance.status === "invalid"
                 ? "Reconnect Citedy"
                 : "Citedy"}

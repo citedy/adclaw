@@ -81,8 +81,13 @@ class TestConsolidationEngine:
         self, store, embedder, fake_llm_caller, config
     ):
         ingest = IngestAgent(store, embedder, fake_llm_caller, config)
-        await ingest.ingest("Market research finding 1", skip_llm=True)
-        await ingest.ingest("Market research finding 2", skip_llm=True)
+        # Contents must differ enough to pass near-duplicate detection (R3)
+        await ingest.ingest(
+            "Competitor pricing analysis shows premium tier growth", skip_llm=True
+        )
+        await ingest.ingest(
+            "Customer interviews reveal onboarding friction points", skip_llm=True
+        )
 
         engine = ConsolidationEngine(store, embedder, fake_llm_caller, config)
         await engine.run_consolidation_cycle()

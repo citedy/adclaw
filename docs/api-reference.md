@@ -2,6 +2,8 @@
 
 AdClaw exposes a REST API at `http://localhost:8088/api/`.
 
+Every request needs the header `Authorization: Bearer <password>`, except `GET /api/health` and `GET /api/diagnostics/health`. Without the password these two answer only `{"status": "ok"}`. To see the password, run `adclaw password` (in Docker: `docker exec adclaw adclaw password`).
+
 ## Models
 
 ### List Providers

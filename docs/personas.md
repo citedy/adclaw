@@ -348,7 +348,7 @@ Full CRUD for managing personas programmatically:
 ### Create a Persona (curl)
 
 ```bash
-curl -X POST http://localhost:8088/api/agents/personas \
+curl -H "Authorization: Bearer $(adclaw password)" -X POST http://localhost:8088/api/agents/personas \
   -H "Content-Type: application/json" \
   -d '{
     "id": "researcher",
@@ -366,13 +366,13 @@ curl -X POST http://localhost:8088/api/agents/personas \
 ### List Personas
 
 ```bash
-curl http://localhost:8088/api/agents/personas
+curl -H "Authorization: Bearer $(adclaw password)" http://localhost:8088/api/agents/personas
 ```
 
 ### Delete a Persona
 
 ```bash
-curl -X DELETE http://localhost:8088/api/agents/personas/researcher
+curl -H "Authorization: Bearer $(adclaw password)" -X DELETE http://localhost:8088/api/agents/personas/researcher
 ```
 
 ### Constraints

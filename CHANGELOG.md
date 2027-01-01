@@ -6,6 +6,26 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
+## [1.0.34] - 2027-01-01
+
+### Security
+- **The web console and the API need a password.** AdClaw creates it at the first start. To see it, run `docker exec adclaw adclaw password`, or `adclaw password` for a pip install. API clients send it as `Authorization: Bearer <password>`.
+- **Telegram, Discord, DingTalk, Feishu, QQ and iMessage answer only the chats you allow.** Write to the bot to see your chat ID, then add it in Channels > Allowed chats. iMessage needs the phone number or email address.
+- New installations open port 8088 only on the same computer.
+- Pillow 13.
+
+### Updating
+- An existing installation keeps its port, settings and chats. Sign in once with the password.
+- **Bots stop answering until you add your chat ID.** Write to the bot to see it.
+- DigitalOcean 1-Click: the old `adclaw-ctl update` kept starting the old version. Run this once as root: `curl -fsSL https://raw.githubusercontent.com/Citedy/adclaw/main/marketplace/scripts/update.sh | bash`. It also closes port 8088 to the internet and repairs `adclaw-ctl update`.
+- Docker Compose: to keep the port open to other computers, set `ADCLAW_BIND=0.0.0.0`. `install.sh` keeps the previous setting itself.
+
+### Fixed
+- `adclaw-ctl update` starts the version it downloaded.
+- A fresh installation no longer picks up versions of MCP, SQLAlchemy and the OpenAI client that stop the agent from answering.
+- The Docker images use the library versions of 1.0.33 with security updates.
+- `install.sh` leaves the old version running if it cannot copy your saved keys.
+
 ## [1.0.33] - 2026-07-31
 
 ### Changed

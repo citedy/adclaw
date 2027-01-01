@@ -33,13 +33,21 @@ const SOURCE_LABELS: Record<string, string> = {
   active: "Active",
 };
 
+function unquote(s: string): string {
+  // Strip one pair of matching surrounding quotes, or a lone leading quote
+  // left over from YAML scalars that were cut at the end of the match.
+  const m = s.match(/^(["'])([\s\S]*)\1$/);
+  if (m) return m[2].trim();
+  return s.replace(/^["']/, "").trim();
+}
+
 function extractDescription(content: string): string {
   // Parse description from YAML frontmatter: "description: ..." or multi-line "description: >\n  ..."
   const match = content.match(
     /^description:\s*[>|]?\s*\n?([\s\S]*?)(?:\n[a-z_]+:|\n---)/m,
   );
   if (match) {
-    const desc = match[1].replace(/\s+/g, " ").trim();
+    const desc = unquote(match[1].replace(/\s+/g, " ").trim());
     if (desc) {
       return desc.length > MAX_DESC_LEN
         ? desc.slice(0, MAX_DESC_LEN) + "…"
@@ -49,7 +57,7 @@ function extractDescription(content: string): string {
   // Fallback: try single-line description
   const single = content.match(/^description:\s*["']?(.+?)["']?\s*$/m);
   if (single) {
-    const desc = single[1].trim();
+    const desc = unquote(single[1].trim());
     return desc.length > MAX_DESC_LEN
       ? desc.slice(0, MAX_DESC_LEN) + "…"
       : desc;
@@ -182,9 +190,6 @@ export function SkillCard({
         </div>
 
         <div className={styles.infoSection}>
-          <div className={styles.infoLabel}>
-            {t("skills.description", "Description")}
-          </div>
           <span className={`${styles.infoCode} ${styles.description}`}>
             {extractDescription(skill.content)}
           </span>
